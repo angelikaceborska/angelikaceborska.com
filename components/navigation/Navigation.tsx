@@ -3,7 +3,7 @@ import Image from "next/image";
 const links = [
   { label: "Projects", href: "#projects" },
   { label: "Experience", href: "#experience" },
-  { label: "About", href: "#about" },
+  { label: "Playground", href: "#playground" },
 ];
 
 export function Navigation() {

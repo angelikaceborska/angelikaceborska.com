@@ -1,0 +1,282 @@
+/* The folder tile (folder-tile.ts), on Figma's 320px artboard ("Folder",
+   892:77) and scaled to the tile. Every value is the Figma one. Colours derive
+   from one registered colour, --pf-c, so a dot click fades the whole folder
+   to the new colour.
+
+   The front is frosted glass in Figma (a background blur over the paper and
+   the back panel). There's no backdrop-filter here: what sits behind the
+   front never changes, so .pf-glass paints it already blurred. A live blur
+   would redraw on every tile in the moving collage. */
+
+@property --pf-c {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #009cff;
+}
+
+.collage-tile.collage-folder {
+  background: light-dark(#f5f5f5, var(--color-neutral-800));
+}
+
+.pf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 320px;
+  transform-origin: 0 0;
+  transform: scale(var(--pf-scale, 1));
+
+  /* --pf-folder is set on the collage root by a dot click. */
+  --pf-c: var(--pf-folder, #009cff);
+  transition: --pf-c 350ms ease;
+
+  --pf-back-top: color-mix(in srgb, var(--pf-c), white 12%);
+  --pf-back-bottom: color-mix(in srgb, var(--pf-c), black 8%);
+  --pf-tint-1: color-mix(in srgb, color-mix(in srgb, var(--pf-c), white 78%) 66%, transparent);
+  --pf-tint-2: color-mix(in srgb, color-mix(in srgb, var(--pf-c), white 50%) 66%, transparent);
+  --pf-tint-3: color-mix(in srgb, color-mix(in srgb, var(--pf-c), white 32%) 66%, transparent);
+  --pf-edge: color-mix(in srgb, var(--pf-c) 75%, transparent);
+  --pf-edge-soft: color-mix(in srgb, var(--pf-c) 25%, transparent);
+  --pf-paper-shadow: color-mix(in srgb, color-mix(in srgb, var(--pf-c), black 55%) 22%, transparent);
+  --pf-contact: color-mix(in srgb, color-mix(in srgb, var(--pf-c), black 40%) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf {
+    transition: none;
+  }
+}
+
+.pf-folder {
+  position: absolute;
+  top: 78px;
+  left: 76px;
+  width: 168px;
+  height: 134px;
+}
+
+/* The halo and contact shadow, cast by the body (the tab sits inside the
+   halo anyway). The back panel is opaque, so only the outside shows. */
+.pf-folder::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 0;
+  width: 168px;
+  height: 120px;
+  border-radius: 9px;
+  box-shadow:
+    0 0 44px rgb(11 31 77 / 0.07),
+    0 14px 30px rgb(11 31 77 / 0.09),
+    0 4px 8px rgb(11 31 77 / 0.08),
+    0 1px 2px var(--pf-contact);
+}
+
+.pf-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: linear-gradient(180deg, var(--pf-back-top) 0%, var(--pf-c) 35%, var(--pf-back-bottom) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.6),
+    inset 0 0 4px rgb(255 255 255 / 0.35);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 134' preserveAspectRatio='none'%3E%3Cpath d='M0 9C0 4.03 4.03 0 9 0H58C62 0 68 14 72 14H159C163.97 14 168 18.03 168 23V125C168 129.97 163.97 134 159 134H9C4.03 134 0 129.97 0 125Z'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 134' preserveAspectRatio='none'%3E%3Cpath d='M0 9C0 4.03 4.03 0 9 0H58C62 0 68 14 72 14H159C163.97 14 168 18.03 168 23V125C168 129.97 163.97 134 159 134H9C4.03 134 0 129.97 0 125Z'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+}
+
+/* Rim along the whole outline, tab included. Drawn 2.5 wide on the edge;
+   the mask keeps the inner 1.25, Figma's inside stroke. */
+.pf-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.4;
+  stroke-width: 2.5;
+}
+
+.pf-paper {
+  position: absolute;
+  top: 28px;
+  left: 12px;
+  width: 144px;
+  height: 56px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff, #eef3fc);
+  box-shadow: 0 0 2px var(--pf-paper-shadow);
+}
+
+.pf-front {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  width: 168px;
+  height: 94px;
+  border-radius: 9px;
+}
+
+/* What the frosted front sees: the back panel, and the paper blurred
+   (Figma's 16 background blur). The glow is a box-shadow cast from 1000px
+   to the left, so the blur costs no filter. */
+.pf-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--pf-c), var(--pf-back-bottom));
+}
+
+.pf-glow {
+  position: absolute;
+  top: -12px;
+  left: -988px;
+  width: 144px;
+  height: 56px;
+  border-radius: 4px;
+  box-shadow: 1000px 0 16px #fff;
+}
+
+.pf-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--pf-tint-1) 0%, var(--pf-tint-2) 45%, var(--pf-tint-3) 100%);
+  box-shadow:
+    inset 0 1.5px 0.5px #fff,
+    inset 0 3px 3px rgb(255 255 255 / 0.5),
+    inset 0 -1.5px 1px rgb(255 255 255 / 0.85),
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 0 2px rgb(255 255 255 / 0.35),
+    inset 7px -8px 14px var(--pf-edge),
+    inset -7px -8px 14px var(--pf-edge),
+    inset 0 -6px 10px var(--pf-edge-soft);
+}
+
+.pf-label {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 168px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: #fff;
+}
+
+.pf-flower {
+  position: absolute;
+  transition: opacity 350ms ease;
+  top: 15.5px;
+  left: 118.5px;
+  width: 32px;
+  height: 34px;
+  overflow: visible;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pf-dots {
+  position: absolute;
+  top: 228px;
+  left: 0;
+  width: 320px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.pf-dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pf-dot), white 15%),
+    color-mix(in srgb, var(--pf-dot), black 4%)
+  );
+  box-shadow:
+    0 0.5px 1px rgb(0 0 0 / 0.12),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.55),
+    inset 0 0 0 0.75px color-mix(in srgb, color-mix(in srgb, var(--pf-dot), black 30%) 45%, transparent);
+  transition: transform 150ms ease-out;
+}
+
+/* A larger hit area than the 12px dot; the gaps are shared. */
+.pf-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 50%;
+}
+
+/* The demo wipes the flower as the folder changes colour, then draws it back
+   on by animating each stroke's dash (folder-demo.ts). */
+.pf-flower[data-hidden] {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .pf-dot:hover {
+    transform: scale(1.2);
+  }
+}
+
+/* [data-hover] / [data-press] are the demo cursor's stand-ins for :hover and :active. */
+.pf-dot[data-hover] {
+  transform: scale(1.2);
+}
+
+.pf-dot:active,
+.pf-dot[data-press] {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-dot {
+    transition: none;
+  }
+}
+
+/* The demo's cursor: the hero demos' arrow, 1.2× their size against this
+   artboard, so it reads at the collage's small tile sizes. Its tip is the
+   SVG's top-left corner, so the translate written by the script lands the tip
+   on the target, and the click's scale (origin 0 0) shrinks the arrow around
+   that tip. It stays on its own layer for good, like the hero's. */
+.pf-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 13.909px;
+  height: 21.869px;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: translate;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
+}
+
+.pf-cursor[data-visible] {
+  opacity: 1;
+}
+
+.pf-cursor[data-press] {
+  scale: 0.85;
+}

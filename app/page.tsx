@@ -2,7 +2,7 @@ import { Navigation } from "@/components/navigation";
 import { HeroSection } from "@/components/hero";
 import { ProjectsSection } from "@/components/projects";
 import { ExperienceSection } from "@/components/experience";
-import { AboutSection } from "@/components/about";
+import { PlaygroundSection } from "@/components/playground";
 import { FooterSection } from "@/components/footer";
 
 export default function Home() {
@@ -12,7 +12,7 @@ export default function Home() {
       <HeroSection />
       <ProjectsSection />
       <ExperienceSection />
-      <AboutSection />
+      <PlaygroundSection />
       <FooterSection />
     </>
   );

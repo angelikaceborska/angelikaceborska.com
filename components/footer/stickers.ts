@@ -1,6 +1,6 @@
 // Note card backgrounds. Light: the Figma "About me" page (862:857). Figma has
-// no dark design, so each hue takes its dark color from the matching card in
-// the About section (about-data.ts).
+// no dark design, so each hue takes its dark color from the matching card of
+// the old About section (replaced by the Playground; see git history).
 const COLORS = {
   blue: "bg-[#afcff5] dark:bg-[#046FD4]",
   pink: "bg-[#ffcde8] dark:bg-[#9D5B7F]",

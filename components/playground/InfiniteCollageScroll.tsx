@@ -1,0 +1,369 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { playgroundImages, playgroundTiles as TILES } from "./playground-data";
+import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
+import { createFolderDemo } from "./folder-demo";
+import "./InfiniteCollageScroll.css";
+
+// ─── motion: verbatim from the reference, don't retune ───────────────────────
+const EASE_FACTOR = 0.09; // lerp factor per frame
+const FLING_MULT = 14; // inertia multiplier on drag release
+const CELL_RATIO = 2.1; // world-cell pitch ÷ base tile width
+const BASE_MIN = 150; // minimum base tile width (px)
+const BASE_MAX = 260; // maximum base tile width (px)
+const BASE_VP_RATIO = 0.24; // base = min(vw,vh) × this
+const INIT_X = 2444; // opening pan X (fills frame evenly)
+const INIT_Y = 47; // opening pan Y
+const WIDTHS = [0.68, 0.9, 1.0, 1.0, 1.3, 1.65];
+const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
+// The folder tile is square like its Figma frame, and large enough that its
+// colour dots stay clickable.
+const FOLDER_WIDTH = 1.3;
+
+// Wheel events closer together than this belong to one gesture. A gesture
+// stays with whatever it started on, like a nested scroller: a page scroll
+// that carries the collage under the cursor keeps scrolling the page.
+const WHEEL_GESTURE_GAP_MS = 200;
+
+// ─── hash helpers ─────────────────────────────────────────────────────────────
+function hash2(x: number, y: number): number {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+interface TileItem {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  tile: number;
+  lg: boolean;
+}
+
+function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem | null {
+  const N = TILES.length;
+  const seed = hash2(ci, cj);
+  const r = (salt: number) => hash2(seed, salt);
+  if (r(0) % 100 < 6) return null;
+  const tile = r(5) % N;
+  const folder = TILES[tile].kind === "folder";
+  const wMul = folder ? FOLDER_WIDTH : WIDTHS[r(1) % WIDTHS.length];
+  const w = Math.round(base * wMul);
+  const h = folder ? w : Math.round(w * ASPECTS[r(2) % ASPECTS.length]);
+  const jx = (r(3) % 1000) / 1000 - 0.5;
+  const jy = (r(4) % 1000) / 1000 - 0.5;
+  const cx = (ci + 0.5 + jx * 0.6) * CELL;
+  const cy = (cj + 0.5 + jy * 0.6) * CELL;
+  return {
+    x: Math.round(cx - w / 2),
+    y: Math.round(cy - h / 2),
+    w,
+    h,
+    tile,
+    lg: wMul >= 1.3,
+  };
+}
+
+// ─── component ────────────────────────────────────────────────────────────────
+// Fills its nearest positioned ancestor (absolute, inset 0); the parent sets
+// the size. `className` is for the frame's shape, e.g. its corner radius.
+export function InfiniteCollageScroll({ className = "" }: { className?: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const stage = stageRef.current;
+    if (!root || !stage) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ease = reduce ? 1 : EASE_FACTOR;
+
+    // ── layout params ──────────────────────────────────────────────────────
+    let base = 0;
+    let CELL = 0;
+
+    function measure() {
+      const vw = root!.clientWidth;
+      const vh = root!.clientHeight;
+      base = Math.round(Math.max(BASE_MIN, Math.min(BASE_MAX, Math.min(vw, vh) * BASE_VP_RATIO)));
+      CELL = Math.round(base * CELL_RATIO);
+    }
+
+    // ── virtualized tile pool ──────────────────────────────────────────────
+    // Photos and folders are pooled apart, since their insides differ.
+    const active = new Map<string, HTMLDivElement>();
+    const free: HTMLDivElement[] = [];
+    const freeFolders: HTMLDivElement[] = [];
+    // Folder tiles on screen play a scripted cursor loop (folder-demo.ts).
+    const folderDemo = createFolderDemo();
+
+    function acquire(item: TileItem): HTMLDivElement {
+      const tile = TILES[item.tile];
+      if (tile.kind === "folder") {
+        let el = freeFolders.pop();
+        if (!el) {
+          el = createFolderTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--pf-scale:${item.w / FOLDER_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        folderDemo.attach(el);
+        return el;
+      }
+      let el = free.pop();
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "collage-tile";
+        const img = document.createElement("img");
+        img.alt = "";
+        img.draggable = false;
+        el.appendChild(img);
+        stage!.appendChild(el);
+      }
+      el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+      el.toggleAttribute("data-lg", item.lg);
+      const img = el.firstChild as HTMLImageElement;
+      const src = tile.src;
+      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      return el;
+    }
+
+    function releaseTile(el: HTMLDivElement) {
+      el.style.display = "none";
+      if (el.dataset.kind === "folder") {
+        folderDemo.detach(el);
+        freeFolders.push(el);
+      } else {
+        free.push(el);
+      }
+    }
+
+    // ── pan state ──────────────────────────────────────────────────────────
+    let tgtX = INIT_X;
+    let tgtY = INIT_Y;
+    let curX = INIT_X;
+    let curY = INIT_Y;
+
+    function render() {
+      const vw = root!.clientWidth;
+      const vh = root!.clientHeight;
+      const pad = Math.ceil((base * 1.65 + 0.6 * CELL) / CELL) + 1;
+      const i0 = Math.floor(curX / CELL) - pad;
+      const i1 = Math.floor((curX + vw) / CELL) + pad;
+      const j0 = Math.floor(curY / CELL) - pad;
+      const j1 = Math.floor((curY + vh) / CELL) + pad;
+
+      const seen = new Set<string>();
+
+      for (let ci = i0; ci <= i1; ci++) {
+        for (let cj = j0; cj <= j1; cj++) {
+          const it = itemFor(ci, cj, base, CELL);
+          if (!it) continue;
+          const x = it.x - curX;
+          const y = it.y - curY;
+          if (x + it.w <= 0 || x >= vw || y + it.h <= 0 || y >= vh) continue;
+
+          const key = `${ci}|${cj}`;
+          seen.add(key);
+          let el = active.get(key);
+          if (!el) {
+            el = acquire(it);
+            active.set(key, el);
+          }
+          el.style.transform = `translate3d(${x}px,${y}px,0)`;
+        }
+      }
+
+      for (const [key, el] of active) {
+        if (!seen.has(key)) {
+          releaseTile(el);
+          active.delete(key);
+        }
+      }
+    }
+
+    // ── GSAP ticker ───────────────────────────────────────────────────────
+    // Same lerp as the reference. When the pan hasn't moved since the last
+    // drawn frame, the frame would come out identical, so it is skipped.
+    let drawnX = NaN;
+    let drawnY = NaN;
+    let dirty = true;
+    const tick = () => {
+      curX += (tgtX - curX) * ease;
+      curY += (tgtY - curY) * ease;
+      if (!dirty && Math.abs(curX - drawnX) < 0.01 && Math.abs(curY - drawnY) < 0.01) return;
+      dirty = false;
+      drawnX = curX;
+      drawnY = curY;
+      render();
+    };
+
+    // The ticker only runs while the collage is near the screen, and the
+    // photos are fetched on that first approach rather than at page load.
+    const preloads: HTMLImageElement[] = [];
+    let running = false;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry.isIntersecting && !running) {
+          if (preloads.length === 0) {
+            for (const src of playgroundImages) {
+              const img = new Image();
+              img.src = src;
+              preloads.push(img);
+            }
+          }
+          gsap.ticker.add(tick);
+          running = true;
+        } else if (!entry.isIntersecting && running) {
+          gsap.ticker.remove(tick);
+          running = false;
+        }
+      },
+      { rootMargin: "50% 0px" },
+    );
+    io.observe(root);
+
+    // ── wheel ─────────────────────────────────────────────────────────────
+    let wheelOwner: "page" | "collage" = "page";
+    let lastWheelAt = -Infinity;
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.timeStamp - lastWheelAt > WHEEL_GESTURE_GAP_MS) wheelOwner = "collage";
+      lastWheelAt = e.timeStamp;
+      // A page scroll still in flight, or a pinch (zoom), is the browser's.
+      if (wheelOwner !== "collage" || e.ctrlKey) return;
+      e.preventDefault();
+      if (e.shiftKey && e.deltaX === 0) {
+        tgtX += e.deltaY;
+      } else {
+        tgtX += e.deltaX;
+        tgtY += e.deltaY;
+      }
+    };
+    const onPageWheel = (e: WheelEvent) => {
+      if (e.target instanceof Node && root.contains(e.target)) return;
+      if (e.timeStamp - lastWheelAt > WHEEL_GESTURE_GAP_MS) wheelOwner = "page";
+      lastWheelAt = e.timeStamp;
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("wheel", onPageWheel, { passive: true });
+
+    // ── pointer drag ──────────────────────────────────────────────────────
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let velX = 0;
+    let velY = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      // A press on a folder's colour dot is a click, not a drag: capturing
+      // the pointer here would send the click to the root instead.
+      if (isFolderControl(e.target)) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velX = velY = 0;
+      root.style.cursor = "grabbing";
+      root.setPointerCapture(e.pointerId);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      tgtX -= dx;
+      tgtY -= dy;
+      curX = tgtX;
+      curY = tgtY;
+      velX = dx;
+      velY = dy;
+    };
+
+    const endDrag = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      root.style.cursor = "grab";
+      if (root.hasPointerCapture(e.pointerId)) {
+        root.releasePointerCapture(e.pointerId);
+      }
+      // A cancel on touch means the browser took the gesture over as a
+      // vertical page scroll (touch-action: pan-y), so nothing to fling.
+      if (!reduce && e.type === "pointerup") {
+        tgtX -= velX * FLING_MULT;
+        tgtY -= velY * FLING_MULT;
+      }
+    };
+
+    root.addEventListener("pointerdown", onPointerDown);
+    root.addEventListener("pointermove", onPointerMove);
+    root.addEventListener("pointerup", endDrag);
+    root.addEventListener("pointercancel", endDrag);
+
+    // ── folder colour dots ────────────────────────────────────────────────
+    const onClick = (e: MouseEvent) => pickFolderColor(root, e.target);
+    root.addEventListener("click", onClick);
+
+    // ── resize ────────────────────────────────────────────────────────────
+    let rt: ReturnType<typeof setTimeout>;
+    const onResize = () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        for (const [, el] of active) releaseTile(el);
+        active.clear();
+        measure();
+        dirty = true;
+      }, 150);
+    };
+    window.addEventListener("resize", onResize);
+
+    // ── boot ──────────────────────────────────────────────────────────────
+    measure();
+
+    return () => {
+      gsap.ticker.remove(tick);
+      io.disconnect();
+      folderDemo.destroy();
+      root.removeEventListener("wheel", onWheel);
+      window.removeEventListener("wheel", onPageWheel);
+      root.removeEventListener("pointerdown", onPointerDown);
+      root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener("pointerup", endDrag);
+      root.removeEventListener("pointercancel", endDrag);
+      root.removeEventListener("click", onClick);
+      window.removeEventListener("resize", onResize);
+      clearTimeout(rt);
+      for (const [, el] of active) el.remove();
+      active.clear();
+      for (const el of free) el.remove();
+      free.length = 0;
+      for (const el of freeFolders) el.remove();
+      freeFolders.length = 0;
+    };
+  }, []);
+
+  return (
+    <div
+      ref={rootRef}
+      role="img"
+      aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
+      // pan-y, not none: on touch a vertical swipe still scrolls the page,
+      // and a drag that starts sideways pans the collage in any direction.
+      className={`collage absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
+    >
+      {/* stage: tiles are appended here imperatively */}
+      <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
+      {/* vignette */}
+      <div aria-hidden className="collage-vignette absolute inset-0 z-2 pointer-events-none" />
+    </div>
+  );
+}
+
+export default InfiniteCollageScroll;
