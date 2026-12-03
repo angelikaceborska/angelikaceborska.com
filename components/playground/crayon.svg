@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="256" viewBox="0 0 40 256" fill="none">
+  <defs>
+    <clipPath id="column"><rect x="1" y="40" width="38" height="215" rx="4"/></clipPath>
+    <clipPath id="crayon">
+      <path d="M6 44C7 30 11.5 11 15.2 5.2C17.2 2 22.8 2 24.8 5.2C28.5 11 33 30 34 44Z"/>
+      <rect x="1" y="40" width="38" height="215" rx="4"/>
+    </clipPath>
+    <!-- The round of the crayon: a little shade at the left edge, a highlight,
+         and the right side turning away from the light. -->
+    <linearGradient id="round" x1="0" y1="0" x2="40" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000" stop-opacity="0.06"/>
+      <stop offset="0.28" stop-color="#fff" stop-opacity="0.7"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <!-- Wax tip -->
+  <path d="M6 44C7 30 11.5 11 15.2 5.2C17.2 2 22.8 2 24.8 5.2C28.5 11 33 30 34 44Z" fill="#EDEDED" stroke="#000" stroke-opacity="0.16" stroke-width="1.5"/>
+  <!-- Paper wrapper, with the wax showing at the collar and the base -->
+  <rect x="1" y="40" width="38" height="215" rx="4" fill="#FFFFFF"/>
+  <g clip-path="url(#column)">
+    <rect x="0" y="40" width="40" height="13" fill="#EDEDED"/>
+    <rect x="0" y="236" width="40" height="20" fill="#EDEDED"/>
+    <rect x="0" y="60" width="40" height="8" fill="#2E2E2E"/>
+    <rect x="0" y="206" width="40" height="8" fill="#2E2E2E"/>
+    <rect x="0" y="220" width="40" height="5" fill="#2E2E2E"/>
+  </g>
+  <rect x="1" y="40" width="38" height="215" rx="4" stroke="#000" stroke-opacity="0.16" stroke-width="1.5"/>
+  <!-- Label -->
+  <rect x="10" y="80" width="20" height="116" rx="5" stroke="#2E2E2E" stroke-width="3"/>
+  <rect width="40" height="256" fill="url(#round)" clip-path="url(#crayon)"/>
+</svg>

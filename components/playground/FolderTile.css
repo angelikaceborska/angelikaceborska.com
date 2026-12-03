@@ -15,7 +15,7 @@
 }
 
 .collage-tile.collage-folder {
-  background: light-dark(#f5f5f5, var(--color-neutral-800));
+  background: light-dark(#fff, #000);
 }
 
 .pf {
@@ -252,31 +252,112 @@
   }
 }
 
-/* The demo's cursor: the hero demos' arrow, 1.2× their size against this
-   artboard, so it reads at the collage's small tile sizes. Its tip is the
-   SVG's top-left corner, so the translate written by the script lands the tip
-   on the target, and the click's scale (origin 0 0) shrinks the arrow around
-   that tip. It stays on its own layer for good, like the hero's. */
-.pf-cursor {
+/* The demo's hand cursor (hand.svg), which taps the dots. Its click point is
+   the index fingertip, so the offsets put the fingertip on the translate
+   written by the script, and the press shrinks the hand around it. It stays
+   on its own layer for good, like the hero's arrow. */
+.pf-hand {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: -0.5px;
+  left: -7px;
   display: block;
-  width: 13.909px;
-  height: 21.869px;
+  width: 17.5px;
+  height: 22px;
+  max-width: none;
   pointer-events: none;
   opacity: 0;
-  transform-origin: 0 0;
+  transform-origin: 7px 0.5px;
   will-change: translate;
   transition:
     opacity 200ms ease-out,
     scale 120ms ease-out;
 }
 
-.pf-cursor[data-visible] {
+.pf-hand[data-visible] {
   opacity: 1;
 }
 
-.pf-cursor[data-press] {
-  scale: 0.85;
+.pf-hand[data-press] {
+  scale: 0.88;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-hand {
+    transition: none;
+  }
+}
+
+/* The white crayon (crayon.svg) that draws the flower, held like a pen: tip up
+   and to the left, leaning 38°. .pf-crayon sits on the tip (the script writes
+   its translate), so a tap or a stroke lands where the tip is, and the press
+   shrinks the crayon around it. Between rounds it floats in the corner below
+   the folder: the script bobs .pf-crayon-float while the shadow stays put.
+   Everything here stays on its own layer for good (see the hero strip). */
+.pf-crayon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: translate;
+}
+
+/* Gliding home when a visitor takes over mid-demo. */
+.pf-crayon[data-homing] {
+  transition: translate 600ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.pf-crayon-float {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+/* The SVG's tip is at (20, 2) of 40×256, drawn at 11×70.4. */
+.pf-crayon-art,
+.pf-crayon-shadow {
+  position: absolute;
+  top: -0.55px;
+  left: -5.5px;
+  width: 11px;
+  height: 70.4px;
+  transform-origin: 5.5px 0.55px;
+  rotate: -38deg;
+}
+
+.pf-crayon-art {
+  display: block;
+  /* Preflight's max-width: 100% would size it to the zero-width float. */
+  max-width: none;
+  transition: scale 120ms ease-out;
+}
+
+/* Cast straight down the artboard, as the folder's halo is. It closes in
+   when the crayon presses on the folder. */
+.pf-crayon-shadow {
+  border-radius: 5.5px 5.5px 1.5px 1.5px / 14px 14px 1.5px 1.5px;
+  background: light-dark(rgb(11 31 77 / 0.2), rgb(0 0 0 / 0.45));
+  filter: blur(2.5px);
+  translate: 3px 9px;
+  will-change: translate, opacity;
+  transition:
+    translate 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.pf-crayon[data-press] .pf-crayon-art {
+  scale: 0.94;
+}
+
+.pf-crayon[data-press] .pf-crayon-shadow {
+  translate: 1px 3.5px;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-crayon[data-homing],
+  .pf-crayon-art,
+  .pf-crayon-shadow {
+    transition: none;
+  }
 }

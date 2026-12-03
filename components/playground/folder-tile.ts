@@ -1,5 +1,6 @@
 import { assetUrl } from "@/components/bar-chart/asset";
-import cursorImg from "@/components/bar-chart/icons/cursor.svg";
+import crayonImg from "./crayon.svg";
+import handImg from "./hand.svg";
 import "./FolderTile.css";
 
 // The macOS-style folder tile in the Playground collage, from the Figma frame
@@ -11,14 +12,17 @@ import "./FolderTile.css";
 export const FOLDER_ARTBOARD = 320;
 
 // The six dots, left to right, from the Figma "Colors" section (892:99).
-export const FOLDER_COLORS = [
+// `folder` is the colour the folder takes where it differs from its dot: in
+// the dots' green and yellow the white label barely shows on the light front,
+// so those folders are darker (green as legible as blue, yellow as orange).
+export const FOLDER_COLORS: readonly { name: string; hex: string; folder?: string }[] = [
   { name: "red", hex: "#FF293C" },
   { name: "orange", hex: "#FF9800" },
-  { name: "yellow", hex: "#FFDF00" },
-  { name: "green", hex: "#00DF50" },
+  { name: "yellow", hex: "#FFDF00", folder: "#E0A800" },
+  { name: "green", hex: "#00DF50", folder: "#00B240" },
   { name: "blue", hex: "#009CFF" },
   { name: "purple", hex: "#FB32FF" },
-] as const;
+];
 
 const DOT = ".pf-dot";
 
@@ -45,19 +49,23 @@ const MARKUP = `
     <div class="pf-front">
       <div class="pf-glass"><div class="pf-glow"></div></div>
       <div class="pf-tint"></div>
-      <div class="pf-label">@garden</div>
+      <div class="pf-label">garden</div>
       <svg class="pf-flower" ${SVG_NS} viewBox="0 0 32 34">${FLOWER_PATHS.map((d) => `<path d="${d}"/>`).join("")}</svg>
     </div>
   </div>
   <div class="pf-dots">${FOLDER_COLORS.map(
     (c) =>
-      `<button type="button" tabindex="-1" class="pf-dot" data-color="${c.hex}" style="--pf-dot:${c.hex}" aria-label="${c.name}"></button>`,
+      `<button type="button" tabindex="-1" class="pf-dot" data-color="${c.hex}" data-folder="${c.folder ?? c.hex}" style="--pf-dot:${c.hex}" aria-label="${c.name}"></button>`,
   ).join("")}</div>
-  <img class="pf-cursor" src="${assetUrl(cursorImg)}" alt="" aria-hidden="true" draggable="false">
+  <div class="pf-crayon" aria-hidden="true">
+    <div class="pf-crayon-shadow"></div>
+    <div class="pf-crayon-float"><img class="pf-crayon-art" src="${assetUrl(crayonImg)}" alt="" draggable="false"></div>
+  </div>
+  <img class="pf-hand" src="${assetUrl(handImg)}" alt="" aria-hidden="true" draggable="false">
 </div>`;
 
 // A tile for the collage's pool. The collage sets its size and --pf-scale;
-// folder-demo.ts drives the cursor (the hero demos' arrow).
+// folder-demo.ts moves the hand cursor and the white crayon.
 export function createFolderTile(): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "collage-tile collage-folder";
@@ -77,6 +85,6 @@ export function isFolderControl(target: EventTarget | null): boolean {
 export function pickFolderColor(root: HTMLElement, target: EventTarget | null) {
   if (!(target instanceof Element)) return;
   const dot = target.closest<HTMLElement>(DOT);
-  const hex = dot?.dataset.color;
+  const hex = dot?.dataset.folder;
   if (hex) root.style.setProperty("--pf-folder", hex);
 }

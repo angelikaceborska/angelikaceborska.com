@@ -1,26 +1,30 @@
 import { FOLDER_ARTBOARD, FOLDER_COLORS } from "./folder-tile";
 
 // The folder tile playing itself, in the manner of the hero's NowPlayingAutoplay:
-// a cursor clicks the green dot (the folder turns green and its flower is wiped),
-// then the blue one, then presses down and draws the flower back on, and round
-// again. Its clicks are real click()s on the dots, so the colour goes through
-// the same path as a visitor's.
+// a hand cursor comes in and taps the green dot (the folder turns green and its
+// flower is wiped), then the blue one, and drifts off; then the white crayon
+// floating below the folder lifts, draws the flower back on, and floats back to
+// its corner. The taps are real click()s on the dots, so the colour goes
+// through the same path as a visitor's.
 //
 // The collage pools folder tiles, and more than one can be on screen. They all
 // show the same moment: one script, mirrored onto every attached tile. It runs
 // while a tile is mostly on screen. A visitor's mouse or touch on a folder takes
-// over at once, and the loop starts again shortly after they leave. With reduced
-// motion there is no cursor and the flower stays drawn.
+// over at once (the hand fades, the crayon glides home), and the loop starts
+// again shortly after they leave. With reduced motion there is no hand, the
+// crayon rests still in its corner and the flower stays drawn.
 
 const hex = (name: string) => FOLDER_COLORS.find((c) => c.name === name)!.hex;
 const GREEN = hex("green");
 const BLUE = hex("blue");
 
-const FIRST_HOLD = 1200; // the folder as it is, before the cursor sets off
+const FIRST_HOLD = 1200; // the folder as it is, before the hand comes in
 const SETTLE_MS = 160; // a beat on the target before pressing, as a hand lands
-const PRESS_MS = 140; // the cursor's click
+const PRESS_MS = 140; // the hand's tap
 const HOLD_GREEN = 1000; // long enough to see the folder settle on green
-const HOLD_BLUE = 450;
+const HOLD_BLUE = 300;
+const HAND_OUT_MS = 420; // the hand drifting off as it fades
+const HANDOFF_MS = 180; // into the hand's exit, the crayon lifts
 const PEN_HOP_MS = 220; // pen up, from the petals to the flower's centre
 const HOLD_DRAWN = 2400; // the finished flower, before the next round
 const RESUME_AFTER = 1500; // ms after a visitor's mouse leaves
@@ -30,9 +34,15 @@ const VISIBLE_THRESHOLD = 0.6; // share of a tile on screen before the demo play
 const DRAW_MS_PER_UNIT = 11;
 // The petals first, from where they meet the centre, then the centre.
 const DRAW_ORDER = [1, 0];
-// Where the cursor waits, as fractions of the artboard: below and right of the
-// folder, clear of the dots.
-const REST = { x: 0.84, y: 0.86 };
+// Where the crayon's tip rests, in artboard pixels: below and right of the
+// folder's corner, clear of the dots, with the crayon reaching into the corner.
+const REST = { x: 250, y: 234 };
+// Where the hand's fingertip comes in from and drifts back to: below the dots
+// and to the left, away from the crayon.
+const HAND_REST = { x: 132, y: 286 };
+// The float: how far the crayon rises, and how long each rise or fall takes.
+const BOB_LIFT = 2.5;
+const BOB_MS = 1700;
 
 type Point = { x: number; y: number };
 
@@ -46,7 +56,10 @@ const easeDraw = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 interface View {
   tile: HTMLElement;
   pf: HTMLElement;
-  cursor: HTMLElement;
+  hand: HTMLElement;
+  crayon: HTMLElement;
+  float: HTMLElement;
+  bob?: Animation;
   flower: SVGSVGElement;
   strokes: SVGPathElement[];
   dots: Map<string, HTMLElement>;
@@ -66,9 +79,13 @@ export function createFolderDemo(): FolderDemo {
 
   // What every tile shows right now.
   const state = {
-    cursor: { x: 0, y: 0 } as Point,
-    cursorOn: false,
-    pressing: false,
+    hand: { ...HAND_REST } as Point, // the fingertip
+    handOn: false,
+    handPress: false,
+    tip: { ...REST } as Point, // the crayon's
+    resting: true, // floating in the corner
+    homing: false, // gliding back to the corner after a hand-off
+    drawing: false, // the crayon pressed on the folder
     hover: null as string | null,
     press: null as string | null,
     flower: "shown" as "shown" | "hidden" | "drawing",
@@ -76,10 +93,33 @@ export function createFolderDemo(): FolderDemo {
   };
   let lengths: number[] = [];
 
+  // The float runs on the Web Animations API rather than a CSS animation, so
+  // that the crayon can set off from wherever the bob has got to.
+  const bob = (v: View, on: boolean) => {
+    if (on === Boolean(v.bob)) return;
+    if (on) {
+      v.bob = v.float.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-BOB_LIFT}px)` }], {
+        duration: BOB_MS,
+        direction: "alternate",
+        iterations: Infinity,
+        easing: "ease-in-out",
+      });
+      return;
+    }
+    const from = getComputedStyle(v.float).transform;
+    v.bob!.cancel();
+    v.bob = undefined;
+    if (from !== "none") v.float.animate([{ transform: from }, { transform: "none" }], { duration: 240, easing: "ease-out" });
+  };
+
   const apply = (v: View) => {
-    v.cursor.style.translate = `${state.cursor.x}px ${state.cursor.y}px`;
-    v.cursor.toggleAttribute("data-visible", state.cursorOn);
-    v.cursor.toggleAttribute("data-press", state.pressing);
+    v.hand.style.translate = `${state.hand.x}px ${state.hand.y}px`;
+    v.hand.toggleAttribute("data-visible", state.handOn);
+    v.hand.toggleAttribute("data-press", state.handPress);
+    v.crayon.style.translate = `${state.tip.x}px ${state.tip.y}px`;
+    v.crayon.toggleAttribute("data-press", state.drawing);
+    v.crayon.toggleAttribute("data-homing", state.homing);
+    bob(v, state.resting && !reduceMq.matches);
     for (const [color, dot] of v.dots) {
       dot.toggleAttribute("data-hover", state.hover === color);
       dot.toggleAttribute("data-press", state.press === color);
@@ -108,7 +148,7 @@ export function createFolderDemo(): FolderDemo {
 
   /* ── geometry, in artboard pixels ────────────────────────── */
   // .pf is scaled to the tile, which scales on-screen rects but not the
-  // cursor's translate, so divide the scale back out.
+  // translates written here, so divide the scale back out.
   const frame = (v: View) => {
     const pf = v.pf.getBoundingClientRect();
     return { left: pf.left, top: pf.top, k: pf.width / FOLDER_ARTBOARD || 1 };
@@ -122,7 +162,6 @@ export function createFolderDemo(): FolderDemo {
       y: (r.top - f.top + r.height / 2) / f.k + 2,
     };
   };
-  const restPoint = (): Point => ({ x: FOLDER_ARTBOARD * REST.x, y: FOLDER_ARTBOARD * REST.y });
 
   /* ── the loop ────────────────────────────────────────────── */
   let run = 0;
@@ -146,35 +185,37 @@ export function createFolderDemo(): FolderDemo {
         };
         requestAnimationFrame(tick);
       });
-    const moveTo = (to: Point, ms?: number) => {
-      const from = { ...state.cursor };
-      state.hover = null;
+    /** Move the hand's fingertip or the crayon's tip. */
+    const move = (who: "hand" | "tip", to: Point, ms?: number) => {
+      const from = { ...state[who] };
+      if (who === "hand") state.hover = null;
+      else state.resting = false;
       return animate(ms ?? travelMs(Math.hypot(to.x - from.x, to.y - from.y)), (t) => {
         const e = easeInOut(t);
-        state.cursor = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+        state[who] = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
       });
     };
-    /** Aim at a dot, press, and let go — which is when a click lands. */
+    /** The hand aims at a dot, presses, and lets go — which is when a click lands. */
     const tap = async (color: string, onClick?: () => void) => {
       const v = host();
       const dot = v?.dots.get(color);
       if (!v || !dot) return false;
-      if (!(await moveTo(pointOn(v, dot)))) return false;
+      if (!(await move("hand", pointOn(v, dot)))) return false;
       state.hover = color;
       render();
       if (!(await sleep(SETTLE_MS))) return false;
-      state.pressing = true;
+      state.handPress = true;
       state.press = color;
       render();
       if (!(await sleep(PRESS_MS))) return false;
-      state.pressing = false;
+      state.handPress = false;
       state.press = null;
       dot.click();
       onClick?.();
       render();
       return true;
     };
-    /** Draw the flower on, the cursor's tip leading each stroke. */
+    /** Draw the flower on, the crayon's tip leading each stroke. */
     const draw = async () => {
       const v = host();
       if (!v) return false;
@@ -192,48 +233,69 @@ export function createFolderDemo(): FolderDemo {
       state.drawn = v.strokes.map(() => 0);
       render();
       for (const [n, i] of DRAW_ORDER.entries()) {
-        if (!(await moveTo(at(i, 0), n === 0 ? undefined : PEN_HOP_MS))) return false;
+        if (!(await move("tip", at(i, 0), n === 0 ? undefined : PEN_HOP_MS))) return false;
         if (n === 0 && !(await sleep(SETTLE_MS))) return false;
-        state.pressing = true;
+        state.drawing = true;
         const L = lengths[i];
         const ok = await animate(clamp(L * DRAW_MS_PER_UNIT, 300, 2200), (t) => {
           const e = easeDraw(t);
           state.drawn[i] = e;
-          state.cursor = at(i, L * e);
+          state.tip = at(i, L * e);
         });
         if (!ok) return false;
-        state.pressing = false;
+        state.drawing = false;
         render();
       }
       state.flower = "shown";
       render();
       return true;
     };
+    const home = async () => {
+      if (!(await move("tip", REST))) return false;
+      state.resting = true;
+      render();
+      return true;
+    };
 
-    state.cursor = restPoint();
-    state.cursorOn = true;
+    state.tip = { ...REST };
+    state.resting = true;
+    state.homing = false;
+    state.hand = { ...HAND_REST };
+    state.handOn = false;
     render();
     (async () => {
       if (!(await sleep(FIRST_HOLD))) return;
       for (;;) {
-        // Green, and the flower is wiped as the colour changes.
+        // The hand comes in as it fades up, and taps green: the flower is
+        // wiped as the colour changes. Then blue.
+        state.hand = { ...HAND_REST };
+        state.handOn = true;
         if (!(await tap(GREEN, () => (state.flower = "hidden")))) return;
         if (!(await sleep(HOLD_GREEN))) return;
         if (!(await tap(BLUE))) return;
         if (!(await sleep(HOLD_BLUE))) return;
+        // The hand drifts off as it fades, and the crayon lifts to draw.
+        state.handOn = false;
+        void move("hand", HAND_REST, HAND_OUT_MS);
+        if (!(await sleep(HANDOFF_MS))) return;
         if (!(await draw())) return;
-        if (!(await moveTo(restPoint()))) return;
+        if (!(await home())) return;
         if (!(await sleep(HOLD_DRAWN))) return;
       }
     })();
   };
 
-  // Stopping leaves the folder as designed: no cursor, flower drawn.
+  // Stopping leaves the folder as designed: the hand fades, the crayon glides
+  // back to its corner and the flower is drawn.
   const stop = () => {
     run++;
     running = false;
-    state.cursorOn = false;
-    state.pressing = false;
+    state.handOn = false;
+    state.handPress = false;
+    state.tip = { ...REST };
+    state.resting = true;
+    state.homing = true;
+    state.drawing = false;
     state.hover = state.press = null;
     state.flower = "shown";
     render();
@@ -246,6 +308,7 @@ export function createFolderDemo(): FolderDemo {
     const play = visible.size > 0 && !visitor && !reduceMq.matches;
     if (play && !running) start();
     else if (!play && running) stop();
+    else render(); // reduced motion may have changed: start or stop the float
   };
   const visitorIn = () => {
     clearTimeout(resumeTimer);
@@ -298,7 +361,9 @@ export function createFolderDemo(): FolderDemo {
       const v: View = {
         tile,
         pf: tile.querySelector<HTMLElement>(".pf")!,
-        cursor: tile.querySelector<HTMLElement>(".pf-cursor")!,
+        hand: tile.querySelector<HTMLElement>(".pf-hand")!,
+        crayon: tile.querySelector<HTMLElement>(".pf-crayon")!,
+        float: tile.querySelector<HTMLElement>(".pf-crayon-float")!,
         flower,
         strokes: [...flower.querySelectorAll("path")],
         dots: new Map([...tile.querySelectorAll<HTMLElement>(".pf-dot")].map((d) => [d.dataset.color!, d])),
@@ -319,10 +384,21 @@ export function createFolderDemo(): FolderDemo {
       v.off();
       views.delete(tile);
       visible.delete(tile);
-      // Leave a recycled tile as designed.
-      const saved = { ...state, drawn: [...state.drawn] };
-      Object.assign(state, { cursorOn: false, pressing: false, hover: null, press: null, flower: "shown" });
+      // Leave a recycled tile as designed: no hand, the crayon in its corner.
+      const saved = { ...state, hand: { ...state.hand }, tip: { ...state.tip }, drawn: [...state.drawn] };
+      Object.assign(state, {
+        handOn: false,
+        handPress: false,
+        tip: { ...REST },
+        resting: false,
+        homing: false,
+        drawing: false,
+        hover: null,
+        press: null,
+        flower: "shown",
+      });
       apply(v);
+      v.float.getAnimations().forEach((a) => a.cancel());
       Object.assign(state, saved);
       update();
     },
@@ -331,7 +407,10 @@ export function createFolderDemo(): FolderDemo {
       clearTimeout(resumeTimer);
       io.disconnect();
       reduceMq.removeEventListener("change", update);
-      for (const v of views.values()) v.off();
+      for (const v of views.values()) {
+        v.off();
+        v.bob?.cancel();
+      }
       views.clear();
       visible.clear();
     },
