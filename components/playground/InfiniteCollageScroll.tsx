@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
+import { createLogoTile, createLogoWink } from "./logo-tile";
 import "./InfiniteCollageScroll.css";
 
 // ─── motion: verbatim from the reference, don't retune ───────────────────────
@@ -21,6 +22,8 @@ const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
 // The folder tile is square like its Figma frame, and large enough that its
 // colour dots stay clickable.
 const FOLDER_WIDTH = 1.3;
+// The smiley logo tile is square too, at the base width.
+const LOGO_WIDTH = 1.0;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -49,10 +52,10 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
   const r = (salt: number) => hash2(seed, salt);
   if (r(0) % 100 < 6) return null;
   const tile = r(5) % N;
-  const folder = TILES[tile].kind === "folder";
-  const wMul = folder ? FOLDER_WIDTH : WIDTHS[r(1) % WIDTHS.length];
+  const kind = TILES[tile].kind;
+  const wMul = kind === "folder" ? FOLDER_WIDTH : kind === "logo" ? LOGO_WIDTH : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
-  const h = folder ? w : Math.round(w * ASPECTS[r(2) % ASPECTS.length]);
+  const h = kind === "image" ? Math.round(w * ASPECTS[r(2) % ASPECTS.length]) : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -94,15 +97,29 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos and folders are pooled apart, since their insides differ.
+    // Photos, folders and logos are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
-    // Folder tiles on screen play a scripted cursor loop (folder-demo.ts).
+    const freeLogos: HTMLDivElement[] = [];
+    // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
+    // and logo tiles wink together every few seconds (logo-tile.ts).
     const folderDemo = createFolderDemo();
+    const logoWink = createLogoWink();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "logo") {
+        let el = freeLogos.pop();
+        if (!el) {
+          el = createLogoTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+        el.toggleAttribute("data-lg", item.lg);
+        logoWink.attach(el);
+        return el;
+      }
       if (tile.kind === "folder") {
         let el = freeFolders.pop();
         if (!el) {
@@ -137,6 +154,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       if (el.dataset.kind === "folder") {
         folderDemo.detach(el);
         freeFolders.push(el);
+      } else if (el.dataset.kind === "logo") {
+        logoWink.detach(el);
+        freeLogos.push(el);
       } else {
         free.push(el);
       }
@@ -331,6 +351,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       gsap.ticker.remove(tick);
       io.disconnect();
       folderDemo.destroy();
+      logoWink.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -346,6 +367,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       free.length = 0;
       for (const el of freeFolders) el.remove();
       freeFolders.length = 0;
+      for (const el of freeLogos) el.remove();
+      freeLogos.length = 0;
     };
   }, []);
 

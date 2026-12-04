@@ -1,0 +1,275 @@
+/* The smiley logotype tile (logo-tile.ts) and its wink, measured frame by
+   frame from a screen recording of the logotype at 2×.
+
+   The face is a 144-unit square (the logotype's pixels at 2×). Each part is a
+   full-size layer, so a part's translate in units is calc(N% / 1.44) of its
+   own box. The parts keep will-change for good: the wink only moves them by
+   transform and opacity, and Safari would otherwise lift each part onto a
+   layer for every wink and flatten it back afterwards, redrawing the tile. */
+
+.collage-tile.collage-logo {
+  background: light-dark(#fff, #000);
+}
+
+.pl {
+  /* The logotype's own colours, the same in both themes. */
+  --pl-face: #ffcc66;
+  --pl-ink: #000;
+
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 46%;
+  height: 46%;
+}
+
+.pl-part {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.pl-part > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pl-disc {
+  fill: var(--pl-face);
+}
+
+.pl-ring {
+  fill: none;
+  stroke: var(--pl-ink);
+  stroke-width: 11.5;
+}
+
+.pl-eye-l circle,
+.pl-dot circle {
+  fill: var(--pl-ink);
+}
+
+/* The winking eye, closed: a short line, its outer end a little lower. */
+.pl-lid {
+  opacity: 0;
+  will-change: opacity;
+}
+
+.pl-lid path {
+  fill: none;
+  stroke: var(--pl-ink);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+
+.pl-smile path {
+  fill: none;
+  stroke: var(--pl-ink);
+  stroke-width: 11.5;
+}
+
+/* Each part turns or squashes about its own centre. */
+.pl-eye-l {
+  transform-origin: 40.278% 40.278%; /* 58, 58 */
+}
+
+.pl-eye-r,
+.pl-dot {
+  transform-origin: 59.722% 40.278%; /* 86, 58 */
+}
+
+.pl-dot {
+  will-change: transform, opacity;
+}
+
+.pl-smile {
+  transform-origin: 50% 65.278%; /* 72, 94 */
+}
+
+/* ── the wink ──────────────────────────────────────────────────────────────
+   1050ms in all (WINK_MS in logo-tile.ts). The face squashes a little
+   (13.5%), springs up taller and narrower as the right eye shuts and the
+   smile lifts on that side (29%), holds, and settles back with a slight
+   squash (84%). */
+
+.collage-logo[data-wink] .pl-body {
+  animation: pl-body 1050ms;
+}
+.collage-logo[data-wink] .pl-eye-l {
+  animation: pl-eye-l 1050ms;
+}
+.collage-logo[data-wink] .pl-eye-r {
+  animation: pl-eye-r 1050ms;
+}
+.collage-logo[data-wink] .pl-dot {
+  animation: pl-dot 1050ms;
+}
+.collage-logo[data-wink] .pl-lid {
+  animation: pl-lid 1050ms;
+}
+.collage-logo[data-wink] .pl-smile {
+  animation: pl-smile 1050ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collage-logo[data-wink] .pl-part {
+    animation: none;
+  }
+}
+
+@keyframes pl-body {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  13.5% {
+    transform: translate(calc(-0.5% / 1.44), calc(1.5% / 1.44)) scale(1.021, 0.965);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  29% {
+    transform: translate(calc(2% / 1.44), calc(-3% / 1.44)) scale(0.972, 1.028);
+    animation-timing-function: linear;
+  }
+  51% {
+    transform: translate(calc(2% / 1.44), calc(-3% / 1.44)) scale(0.972, 1.028);
+    animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  66% {
+    transform: translate(calc(0.5% / 1.44), calc(-0.5% / 1.44)) scale(0.993, 1.007);
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    transform: translate(0, calc(0.5% / 1.44)) scale(1, 0.993);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes pl-eye-l {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  13.5% {
+    transform: translate(calc(-1.4% / 1.44), calc(2.9% / 1.44)) scale(1.04, 0.96);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  29% {
+    transform: translate(calc(3.2% / 1.44), calc(-5.4% / 1.44)) scale(0.95, 0.9);
+    animation-timing-function: linear;
+  }
+  51% {
+    transform: translate(calc(3.2% / 1.44), calc(-5.4% / 1.44)) scale(0.95, 0.9);
+    animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  66% {
+    transform: translate(calc(0.5% / 1.44), calc(-0.9% / 1.44)) scale(1, 1);
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    transform: translate(calc(-0.2% / 1.44), calc(0.4% / 1.44)) scale(1, 1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The right eye's place; its dot and lid cross-fade inside it. */
+@keyframes pl-eye-r {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  13.5% {
+    transform: translate(calc(-0.8% / 1.44), calc(1.9% / 1.44));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  29% {
+    transform: translate(calc(2.4% / 1.44), calc(-3.8% / 1.44));
+    animation-timing-function: linear;
+  }
+  51% {
+    transform: translate(calc(2.4% / 1.44), calc(-3.8% / 1.44));
+    animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  66% {
+    transform: translate(calc(0.4% / 1.44), calc(-0.5% / 1.44));
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    transform: translate(calc(-0.3% / 1.44), calc(0.2% / 1.44));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The eye shuts over about 60ms and opens over about 60ms. */
+@keyframes pl-dot {
+  0%,
+  18.5% {
+    transform: none;
+    opacity: 1;
+  }
+  24.5%,
+  53% {
+    transform: scale(1, 0.3);
+    opacity: 0;
+  }
+  59%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes pl-lid {
+  0%,
+  18.5% {
+    opacity: 0;
+  }
+  24.5%,
+  53% {
+    opacity: 1;
+  }
+  59%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pl-smile {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  13.5% {
+    transform: translate(calc(0.3% / 1.44), calc(1% / 1.44)) rotate(-1.5deg) scale(1.015, 1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  29% {
+    transform: translate(calc(-0.5% / 1.44), calc(-3.1% / 1.44)) rotate(-3.5deg) scale(1.044, 1.066);
+    animation-timing-function: linear;
+  }
+  51% {
+    transform: translate(calc(-0.5% / 1.44), calc(-3.1% / 1.44)) rotate(-3.5deg) scale(1.044, 1.066);
+    animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  66% {
+    transform: translate(0, calc(-0.5% / 1.44)) rotate(0deg) scale(1, 1);
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    transform: translate(0, calc(0.1% / 1.44)) rotate(0deg) scale(0.99, 1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}

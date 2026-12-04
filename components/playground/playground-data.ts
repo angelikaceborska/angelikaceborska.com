@@ -10,12 +10,14 @@ export const playgroundImages: string[] = Array.from(
   (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
 );
 
-// What each collage cell can show: a photo, or the live folder tile
-// (folder-tile.ts). Each cell picks one by hash, so the folder turns up about
-// as often as any one photo.
-export type PlaygroundTile = { kind: "image"; src: string } | { kind: "folder" };
+// What each collage cell can show: a photo, the live folder tile
+// (folder-tile.ts) or the winking smiley logotype (logo-tile.ts). Each cell
+// picks one by hash, so the folder and the logo each turn up about as often as
+// any one photo.
+export type PlaygroundTile = { kind: "image"; src: string } | { kind: "folder" } | { kind: "logo" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
   { kind: "folder" },
+  { kind: "logo" },
 ];
