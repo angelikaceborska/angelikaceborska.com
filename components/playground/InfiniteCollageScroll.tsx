@@ -6,6 +6,7 @@ import { playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
+import { createPlushStage, createPlushTile } from "./plush-tile";
 import "./InfiniteCollageScroll.css";
 
 // ─── motion: verbatim from the reference, don't retune ───────────────────────
@@ -24,6 +25,9 @@ const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
 const FOLDER_WIDTH = 1.3;
 // The smiley logo tile is square too, at the base width.
 const LOGO_WIDTH = 1.0;
+// The plush tile is square, and large like the folder, so there is room to
+// grab the plush and pull it about.
+const PLUSH_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -53,7 +57,14 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
   if (r(0) % 100 < 6) return null;
   const tile = r(5) % N;
   const kind = TILES[tile].kind;
-  const wMul = kind === "folder" ? FOLDER_WIDTH : kind === "logo" ? LOGO_WIDTH : WIDTHS[r(1) % WIDTHS.length];
+  const wMul =
+    kind === "folder"
+      ? FOLDER_WIDTH
+      : kind === "logo"
+        ? LOGO_WIDTH
+        : kind === "plush"
+          ? PLUSH_WIDTH
+          : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h = kind === "image" ? Math.round(w * ASPECTS[r(2) % ASPECTS.length]) : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
@@ -97,18 +108,33 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders and logos are pooled apart, since their insides differ.
+    // Photos, folders, logos and plushes are pooled apart, since their
+    // insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
     const freeLogos: HTMLDivElement[] = [];
+    const freePlushes: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
-    // and logo tiles wink together every few seconds (logo-tile.ts).
+    // logo tiles wink together every few seconds (logo-tile.ts), and one
+    // plush tile on screen holds the live Camerall plush (plush-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
+    const plushStage = createPlushStage(root);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "plush") {
+        let el = freePlushes.pop();
+        if (!el) {
+          el = createPlushTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+        el.toggleAttribute("data-lg", item.lg);
+        plushStage.attach(el);
+        return el;
+      }
       if (tile.kind === "logo") {
         let el = freeLogos.pop();
         if (!el) {
@@ -157,6 +183,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "logo") {
         logoWink.detach(el);
         freeLogos.push(el);
+      } else if (el.dataset.kind === "plush") {
+        plushStage.detach(el);
+        freePlushes.push(el);
       } else {
         free.push(el);
       }
@@ -352,6 +381,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       io.disconnect();
       folderDemo.destroy();
       logoWink.destroy();
+      plushStage.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -369,6 +399,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeFolders.length = 0;
       for (const el of freeLogos) el.remove();
       freeLogos.length = 0;
+      for (const el of freePlushes) el.remove();
+      freePlushes.length = 0;
     };
   }, []);
 

@@ -11,13 +11,18 @@ export const playgroundImages: string[] = Array.from(
 );
 
 // What each collage cell can show: a photo, the live folder tile
-// (folder-tile.ts) or the winking smiley logotype (logo-tile.ts). Each cell
-// picks one by hash, so the folder and the logo each turn up about as often as
-// any one photo.
-export type PlaygroundTile = { kind: "image"; src: string } | { kind: "folder" } | { kind: "logo" };
+// (folder-tile.ts), the winking smiley logotype (logo-tile.ts) or the Camerall
+// camera plush (plush-tile.ts). Each cell picks one by hash, so the folder, the
+// logo and the plush each turn up about as often as any one photo.
+export type PlaygroundTile =
+  | { kind: "image"; src: string }
+  | { kind: "folder" }
+  | { kind: "logo" }
+  | { kind: "plush" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
   { kind: "folder" },
   { kind: "logo" },
+  { kind: "plush" },
 ];
