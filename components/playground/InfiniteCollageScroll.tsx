@@ -2,11 +2,18 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { playgroundImages, playgroundTiles as TILES } from "./playground-data";
+import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
+import {
+  PALETTE_ARTBOARD,
+  PALETTE_ASPECT,
+  createPaletteTile,
+  createPaletteTiles,
+  isPaletteControl,
+} from "./palette-tile";
 import "./InfiniteCollageScroll.css";
 
 // ─── motion: verbatim from the reference, don't retune ───────────────────────
@@ -28,6 +35,9 @@ const LOGO_WIDTH = 1.0;
 // The plush tile is square, and large like the folder, so there is room to
 // grab the plush and pull it about.
 const PLUSH_WIDTH = 1.3;
+// The palette tile has the Figma tile's shape (260 × 307), and is large like
+// the folder, so its refresh button stays clickable.
+const PALETTE_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -48,6 +58,7 @@ interface TileItem {
   h: number;
   tile: number;
   lg: boolean;
+  variant: number; // which photo a palette tile starts on
 }
 
 function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem | null {
@@ -64,9 +75,16 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
         ? LOGO_WIDTH
         : kind === "plush"
           ? PLUSH_WIDTH
-          : WIDTHS[r(1) % WIDTHS.length];
+          : kind === "palette"
+            ? PALETTE_WIDTH
+            : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
-  const h = kind === "image" ? Math.round(w * ASPECTS[r(2) % ASPECTS.length]) : w;
+  const h =
+    kind === "image"
+      ? Math.round(w * ASPECTS[r(2) % ASPECTS.length])
+      : kind === "palette"
+        ? Math.round(w * PALETTE_ASPECT)
+        : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -78,6 +96,7 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
     h,
     tile,
     lg: wMul >= 1.3,
+    variant: r(6),
   };
 }
 
@@ -108,22 +127,36 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos and plushes are pooled apart, since their
-    // insides differ.
+    // Photos, folders, logos, plushes and palettes are pooled apart, since
+    // their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
     const freeLogos: HTMLDivElement[] = [];
     const freePlushes: HTMLDivElement[] = [];
+    const freePalettes: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
+    // Palette tiles each show a photo and its palette (palette-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
+    const palettes = createPaletteTiles(paletteImages);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "palette") {
+        let el = freePalettes.pop();
+        if (!el) {
+          el = createPaletteTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--pal-scale:${item.w / PALETTE_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        palettes.attach(el, item.variant);
+        return el;
+      }
       if (tile.kind === "plush") {
         let el = freePlushes.pop();
         if (!el) {
@@ -186,6 +219,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "plush") {
         plushStage.detach(el);
         freePlushes.push(el);
+      } else if (el.dataset.kind === "palette") {
+        palettes.detach(el);
+        freePalettes.push(el);
       } else {
         free.push(el);
       }
@@ -311,9 +347,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      // A press on a folder's colour dot is a click, not a drag: capturing
-      // the pointer here would send the click to the root instead.
-      if (isFolderControl(e.target)) return;
+      // A press on a folder's colour dot or a palette's refresh button is a
+      // click, not a drag: capturing the pointer here would send the click to
+      // the root instead.
+      if (isFolderControl(e.target) || isPaletteControl(e.target)) return;
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -356,8 +393,11 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     root.addEventListener("pointerup", endDrag);
     root.addEventListener("pointercancel", endDrag);
 
-    // ── folder colour dots ────────────────────────────────────────────────
-    const onClick = (e: MouseEvent) => pickFolderColor(root, e.target);
+    // ── folder colour dots, palette refresh buttons ──────────────────────
+    const onClick = (e: MouseEvent) => {
+      pickFolderColor(root, e.target);
+      palettes.regenerate(e.target);
+    };
     root.addEventListener("click", onClick);
 
     // ── resize ────────────────────────────────────────────────────────────
@@ -382,6 +422,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       folderDemo.destroy();
       logoWink.destroy();
       plushStage.destroy();
+      palettes.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -401,6 +442,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeLogos.length = 0;
       for (const el of freePlushes) el.remove();
       freePlushes.length = 0;
+      for (const el of freePalettes) el.remove();
+      freePalettes.length = 0;
     };
   }, []);
 

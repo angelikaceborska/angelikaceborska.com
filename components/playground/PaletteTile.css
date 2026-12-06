@@ -1,0 +1,135 @@
+/* The palette generator tile (palette-tile.ts), from the Figma section
+   "Palette" (912:47). The tool is laid out at the Figma tile's 260px width
+   and scaled to the tile; every value is the Figma one.
+
+   The swap animates the swatches' box (left, top, size, radius), not a
+   transform, so it stays paint inside the tile's own layer: no swatch moves
+   on or off a GPU layer, which the goo filter toggling around them would
+   make worse in Safari (the bar chart's layer-churn stall). The photos and
+   the icon, which fade and turn, keep will-change for good for the same
+   reason. */
+
+/* The swatches are this photo's colours, so it shows unfiltered, unlike the
+   collage's other photos. The photo on top covers the one under it. */
+.collage-palette > .pal-img {
+  position: absolute;
+  inset: 0;
+  filter: none;
+  transform: none;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.collage-palette > .pal-img[data-state] {
+  opacity: 1;
+}
+
+.collage-palette > .pal-img[data-state="top"] {
+  z-index: 1;
+}
+
+.pal-tool {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%) scale(var(--pal-scale, 1));
+}
+
+.pal-colors {
+  width: 150px;
+  padding: 6px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+/* The row the goo filter runs on, transparent so only the swatches fuse. */
+.pal-swatches {
+  display: flex;
+  gap: 2px;
+}
+
+.collage-palette[data-goo] .pal-swatches {
+  filter: var(--pal-goo);
+}
+
+.pal-slot {
+  position: relative;
+  width: 33px;
+  height: 36px;
+}
+
+/* Blank until a photo's palette is picked. */
+.pal-swatch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 33px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: rgb(0 0 0 / 0.06);
+}
+
+/* Before its first palette, a tile shows blank dots, which grow into the
+   palette once it is picked. palette-tile.ts animates the same dot. */
+.collage-palette[data-empty] .pal-swatch {
+  top: 7px;
+  left: calc(5.5px + var(--pal-dx));
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+}
+
+/* Holds the goo filter. Not display: none, which would switch it off. */
+.pal-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.pal-gen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 48px;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* A larger target for a fingertip, short of the swatches. */
+.pal-gen::after {
+  content: "";
+  position: absolute;
+  inset: -8px -8px -8px -2px;
+}
+
+/* Half a turn per click (--pal-turn counts them), with the shrink. Under the
+   pointer the icon greys, as in the recording. */
+.pal-icon {
+  display: block;
+  max-width: none;
+  transform: rotate(calc(var(--pal-turn, 0) * 180deg));
+  transition:
+    transform 250ms cubic-bezier(0.5, 1, 0.89, 1),
+    opacity 150ms ease;
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .pal-gen:hover .pal-icon {
+    opacity: 0.58;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pal-icon {
+    transition: none;
+  }
+}
