@@ -22,15 +22,16 @@ export const paletteImages: string[] = [
 
 // What each collage cell can show: a photo, the live folder tile
 // (folder-tile.ts), the winking smiley logotype (logo-tile.ts), the Camerall
-// camera plush (plush-tile.ts) or the palette generator (palette-tile.ts).
-// Each cell picks one by hash, so each live tile turns up about as often as
-// any one photo.
+// camera plush (plush-tile.ts), the palette generator (palette-tile.ts) or the
+// biobar.ai ID card on its lanyard (lanyard-tile.ts). Each cell picks one by
+// hash, so each live tile turns up about as often as any one photo.
 export type PlaygroundTile =
   | { kind: "image"; src: string }
   | { kind: "folder" }
   | { kind: "logo" }
   | { kind: "plush" }
-  | { kind: "palette" };
+  | { kind: "palette" }
+  | { kind: "lanyard" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
@@ -38,4 +39,5 @@ export const playgroundTiles: PlaygroundTile[] = [
   { kind: "logo" },
   { kind: "plush" },
   { kind: "palette" },
+  { kind: "lanyard" },
 ];

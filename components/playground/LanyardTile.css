@@ -1,0 +1,292 @@
+/* The biobar.ai ID card tile (lanyard-tile.ts), from the Figma preview
+   "image" (847:14660). The card is the original's (Figma 14:7801), laid out
+   in its design px and scaled to the tile by the pendant's transform.
+
+   The pendant turns on its clasp by a transform written every frame, and
+   keeps will-change for good, so the card (with its rounded clip and the
+   form's shadow) is drawn once and only moved after that. The strap is a
+   canvas redrawn while the card swings. */
+
+.collage-tile.collage-lanyard {
+  background: #f6d9cf;
+}
+
+/* The card's gradient, as in the preview. It is the backdrop, so it shows
+   unfiltered, unlike the collage's photos. */
+.collage-lanyard > .ly-bg {
+  position: absolute;
+  inset: 0;
+  filter: none;
+  transform: none;
+  pointer-events: none;
+}
+
+.ly-rig {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+
+.collage-lanyard[data-ready] .ly-rig {
+  opacity: 1;
+}
+
+.ly-strap {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Its origin is the clasp. */
+.ly-pendant {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.ly-mockup {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ly-mockup > img {
+  position: absolute;
+  left: 0;
+  max-width: none;
+  user-select: none;
+}
+
+/* Card content: Figma node 14:7838. Set in Onest, as on biobar.ai. */
+.ly-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border-radius: 32px;
+  padding: 50px;
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: grab;
+}
+
+.ly-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-top: 120px;
+}
+
+.ly-copy {
+  display: flex;
+  width: 420px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.ly-logo {
+  display: block;
+  max-width: none;
+}
+
+.ly-headline {
+  width: 400px;
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.84px;
+  color: #1f1f1f;
+  word-break: break-word;
+}
+
+/* Figma's 1px stroke sits inside the 64px box, so padding is 1px less than
+   the design's 8/20. */
+.ly-form {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  overflow: clip;
+  border: 1px solid #f1f1f1;
+  border-radius: 56px;
+  background: #fff;
+  padding: 7px 7px 7px 19px;
+  box-shadow: 0 4px 6px 1px rgb(238 238 238 / 0.3);
+  /* A press anywhere on the pill goes to the field (lanyard-tile.ts). */
+  cursor: text;
+}
+
+.ly-handle {
+  margin-right: -9px;
+  display: flex;
+  width: 314px;
+  min-width: 0;
+  flex-shrink: 0;
+  align-items: center;
+  overflow-x: clip;
+  overflow-y: visible;
+  white-space: nowrap;
+  font-size: 26px;
+  line-height: 24px;
+  letter-spacing: -0.52px;
+  cursor: text;
+}
+
+.ly-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Auto-width input: the hidden twin sizes the grid cell to the text. */
+.ly-fit {
+  display: inline-grid;
+  height: 24px;
+  min-width: 0;
+  max-width: 200px;
+  align-items: center;
+}
+
+.ly-twin {
+  visibility: hidden;
+  grid-area: 1 / 1;
+  overflow: hidden;
+  white-space: pre;
+}
+
+/* width 0 + min-width 100%: the input adds nothing to the column's size, then
+   fills whatever the hidden twin measures, so the suffix always sits flush
+   against the text. 34px tall so 26px glyph descenders (the "y") aren't
+   clipped; the negative margin keeps it at Figma's 24px in the layout. The
+   collage turns text selection off, which in Safari would stop typing. */
+.ly-input {
+  grid-area: 1 / 1;
+  margin: -5px 0;
+  height: 34px;
+  width: 0;
+  min-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 34px;
+  color: #1f1f1f;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+
+.ly-input::placeholder {
+  color: #818181;
+  opacity: 1;
+}
+
+.ly-dot {
+  color: #818181;
+}
+
+.ly-form[data-typed] .ly-dot,
+.ly-domain {
+  color: #1f1f1f;
+}
+
+.ly-cta {
+  flex-shrink: 0;
+  border-radius: 100px;
+  background: #070707;
+  padding: 16px 14px;
+  font: inherit;
+  font-size: 20px;
+  line-height: 16px;
+  color: #f1f1f1;
+  cursor: pointer;
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+@media (hover: hover) {
+  .ly-cta:hover {
+    background: #262626;
+  }
+}
+
+.ly-cta:active {
+  transform: scale(0.97);
+}
+
+/* Idle caret on the empty handle field, which invites typing. Once the
+   input is focused the browser's own caret takes over. */
+.ly-caret {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  max-width: none;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+  animation: ly-caret-blink 1.1s steps(1, end) infinite;
+}
+
+.ly-form[data-typed] .ly-caret,
+.ly-form[data-focused] .ly-caret {
+  display: none;
+}
+
+@keyframes ly-caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Typed handle: the background's pink → orange, deepened to ≥3:1 on the
+   white card. The input is exactly as wide as its text, so the gradient spans
+   the handle itself. The image is two handles wide (pink → orange → pink) and
+   tiles, so sliding it by whole tiles while typing loops seamlessly; at rest
+   the first half shows, i.e. pink → orange. Position is driven from JS. */
+.ly-form[data-typed] .ly-input {
+  background-image: linear-gradient(90deg, #f74586 0%, #fe5c2b 50%, #f74586 100%);
+  background-size: 200% 100%;
+  background-repeat: repeat-x;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #fe5c2b;
+}
+
+.ly-form[data-typed] .ly-input::selection {
+  -webkit-text-fill-color: #1f1f1f;
+  color: #1f1f1f;
+  background-color: rgb(247 69 134 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ly-caret {
+    animation: none;
+  }
+}

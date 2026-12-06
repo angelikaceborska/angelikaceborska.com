@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Onest } from "next/font/google";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
@@ -14,7 +15,18 @@ import {
   createPaletteTiles,
   isPaletteControl,
 } from "./palette-tile";
+import { LANYARD_ASPECT, createLanyardTile, createLanyardTiles } from "./lanyard-tile";
 import "./InfiniteCollageScroll.css";
+
+// The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
+// through a CSS variable (read in LanyardTile.css), and not preloaded: the
+// browser fetches it when a card first shows.
+const onest = Onest({
+  subsets: ["latin"],
+  weight: ["500"],
+  variable: "--font-onest",
+  preload: false,
+});
 
 // ─── motion: verbatim from the reference, don't retune ───────────────────────
 const EASE_FACTOR = 0.09; // lerp factor per frame
@@ -38,6 +50,9 @@ const PLUSH_WIDTH = 1.3;
 // The palette tile has the Figma tile's shape (260 × 307), and is large like
 // the folder, so its refresh button stays clickable.
 const PALETTE_WIDTH = 1.3;
+// The lanyard tile has the Figma preview's shape (260 × 364), and is large
+// like the folder, so the card can be grabbed and its handle field typed in.
+const LANYARD_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -77,14 +92,18 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
           ? PLUSH_WIDTH
           : kind === "palette"
             ? PALETTE_WIDTH
-            : WIDTHS[r(1) % WIDTHS.length];
+            : kind === "lanyard"
+              ? LANYARD_WIDTH
+              : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
       ? Math.round(w * ASPECTS[r(2) % ASPECTS.length])
       : kind === "palette"
         ? Math.round(w * PALETTE_ASPECT)
-        : w;
+        : kind === "lanyard"
+          ? Math.round(w * LANYARD_ASPECT)
+          : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -127,25 +146,39 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes and palettes are pooled apart, since
-    // their insides differ.
+    // Photos, folders, logos, plushes, palettes and lanyards are pooled
+    // apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
     const freeLogos: HTMLDivElement[] = [];
     const freePlushes: HTMLDivElement[] = [];
     const freePalettes: HTMLDivElement[] = [];
+    const freeLanyards: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
-    // Palette tiles each show a photo and its palette (palette-tile.ts).
+    // Palette tiles each show a photo and its palette (palette-tile.ts), and
+    // lanyard tiles each hang a card that swings (lanyard-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
     const palettes = createPaletteTiles(paletteImages);
+    const lanyards = createLanyardTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "lanyard") {
+        let el = freeLanyards.pop();
+        if (!el) {
+          el = createLanyardTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+        el.toggleAttribute("data-lg", item.lg);
+        lanyards.attach(el);
+        return el;
+      }
       if (tile.kind === "palette") {
         let el = freePalettes.pop();
         if (!el) {
@@ -222,6 +255,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "palette") {
         palettes.detach(el);
         freePalettes.push(el);
+      } else if (el.dataset.kind === "lanyard") {
+        lanyards.detach(el);
+        freeLanyards.push(el);
       } else {
         free.push(el);
       }
@@ -280,6 +316,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const tick = () => {
       curX += (tgtX - curX) * ease;
       curY += (tgtY - curY) * ease;
+      // Every frame, still or not: a pan coming to a stop jolts the lanyard
+      // cards as much as one setting off.
+      lanyards.pan(curX, curY);
       if (!dirty && Math.abs(curX - drawnX) < 0.01 && Math.abs(curY - drawnY) < 0.01) return;
       dirty = false;
       drawnX = curX;
@@ -423,6 +462,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       logoWink.destroy();
       plushStage.destroy();
       palettes.destroy();
+      lanyards.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -444,6 +484,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freePlushes.length = 0;
       for (const el of freePalettes) el.remove();
       freePalettes.length = 0;
+      for (const el of freeLanyards) el.remove();
+      freeLanyards.length = 0;
     };
   }, []);
 
@@ -454,7 +496,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
       // pan-y, not none: on touch a vertical swipe still scrolls the page,
       // and a drag that starts sideways pans the collage in any direction.
-      className={`collage absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
+      className={`collage ${onest.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
     >
       {/* stage: tiles are appended here imperatively */}
       <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
