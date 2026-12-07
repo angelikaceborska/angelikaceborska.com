@@ -1,12 +1,14 @@
 // Placeholder photos from the collage's reference build, hot-linked from its
-// CDN. Swap them for playground shots of your own (put the files in
-// public/playground/ and list them here as "/playground/…"). Any number works:
-// each cell of the collage picks one by hash.
+// CDN. The reference had 16; each live tile below has taken the place of one,
+// so the collage keeps 16 tiles in all. Swap the rest for playground shots or
+// tiles of your own (put photos in public/playground/ and list them here as
+// "/playground/…"). Any number works: each cell of the collage picks one by
+// hash.
 const CDN =
   "https://byqsupply-components.netlify.app/byq-gems/gems/infinite-collage-scroll-01/assets/medias";
 
 export const playgroundImages: string[] = Array.from(
-  { length: 16 },
+  { length: 10 },
   (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
 );
 
