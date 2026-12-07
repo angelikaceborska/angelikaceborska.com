@@ -16,6 +16,7 @@ import {
   isPaletteControl,
 } from "./palette-tile";
 import { LANYARD_ASPECT, createLanyardTile, createLanyardTiles } from "./lanyard-tile";
+import { DOCK_ARTBOARD, DOCK_ASPECT, createDockTile, createDockTiles, isDockControl } from "./dock-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -53,6 +54,9 @@ const PALETTE_WIDTH = 1.3;
 // The lanyard tile has the Figma preview's shape (260 × 364), and is large
 // like the folder, so the card can be grabbed and its handle field typed in.
 const LANYARD_WIDTH = 1.3;
+// The dock tile is a 16:10 desktop, as wide as the widest photos, so its
+// icons are big enough to sweep across.
+const DOCK_WIDTH = 1.65;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -94,7 +98,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
             ? PALETTE_WIDTH
             : kind === "lanyard"
               ? LANYARD_WIDTH
-              : WIDTHS[r(1) % WIDTHS.length];
+              : kind === "dock"
+                ? DOCK_WIDTH
+                : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -103,7 +109,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
         ? Math.round(w * PALETTE_ASPECT)
         : kind === "lanyard"
           ? Math.round(w * LANYARD_ASPECT)
-          : w;
+          : kind === "dock"
+            ? Math.round(w * DOCK_ASPECT)
+            : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -146,8 +154,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes, palettes and lanyards are pooled
-    // apart, since their insides differ.
+    // Photos, folders, logos, plushes, palettes, lanyards and docks are
+    // pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -155,19 +163,34 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freePlushes: HTMLDivElement[] = [];
     const freePalettes: HTMLDivElement[] = [];
     const freeLanyards: HTMLDivElement[] = [];
+    const freeDocks: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
-    // Palette tiles each show a photo and its palette (palette-tile.ts), and
-    // lanyard tiles each hang a card that swings (lanyard-tile.ts).
+    // Palette tiles each show a photo and its palette (palette-tile.ts),
+    // lanyard tiles each hang a card that swings (lanyard-tile.ts), and dock
+    // tiles magnify their icons under the pointer (dock-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
     const palettes = createPaletteTiles(paletteImages);
     const lanyards = createLanyardTiles();
+    const docks = createDockTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "dock") {
+        let el = freeDocks.pop();
+        if (!el) {
+          el = createDockTile();
+          stage!.appendChild(el);
+        }
+        const scale = item.w / DOCK_ARTBOARD;
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--dk-scale:${scale}`;
+        el.toggleAttribute("data-lg", item.lg);
+        docks.attach(el, scale);
+        return el;
+      }
       if (tile.kind === "lanyard") {
         let el = freeLanyards.pop();
         if (!el) {
@@ -258,6 +281,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "lanyard") {
         lanyards.detach(el);
         freeLanyards.push(el);
+      } else if (el.dataset.kind === "dock") {
+        docks.detach(el);
+        freeDocks.push(el);
       } else {
         free.push(el);
       }
@@ -386,10 +412,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      // A press on a folder's colour dot or a palette's refresh button is a
-      // click, not a drag: capturing the pointer here would send the click to
-      // the root instead.
-      if (isFolderControl(e.target) || isPaletteControl(e.target)) return;
+      // A press on a folder's colour dot, a palette's refresh button or a
+      // dock icon is a click, not a drag: capturing the pointer here would
+      // send the click to the root instead.
+      if (isFolderControl(e.target) || isPaletteControl(e.target) || isDockControl(e.target)) return;
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -463,6 +489,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       plushStage.destroy();
       palettes.destroy();
       lanyards.destroy();
+      docks.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -486,6 +513,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freePalettes.length = 0;
       for (const el of freeLanyards) el.remove();
       freeLanyards.length = 0;
+      for (const el of freeDocks) el.remove();
+      freeDocks.length = 0;
     };
   }, []);
 

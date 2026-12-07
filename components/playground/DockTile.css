@@ -1,0 +1,264 @@
+/* The macOS-style dock tile (dock-tile.ts). The desktop is laid out at the
+   reference's own sizes (its rem at 16px) on a 680 × 425 artboard and scaled
+   to the tile by --dk-scale.
+
+   The reference's dock is frosted glass, a backdrop-filter blur over a photo.
+   A live blur on moving tiles costs frames (see FolderTile.css), so here the
+   bar shows a copy of the wallpaper photo that scripts/dock-wallpaper.py has
+   blurred, saturated and tinted as the reference's filter would. Both images
+   are sized to the artboard and lined up, so the bar shows the wallpaper
+   behind it as it widens. (The wallpaper used to be CSS gradients: Safari
+   repainted them every frame the icons magnified, its GPU process near 50%.)
+
+   The icons grow by their box (width and height) as in the reference, and
+   the bounce moves them by `bottom`, not a transform: it stays paint inside
+   the tile, so no icon moves on or off a GPU layer (the bar chart's
+   layer-churn stall in Safari). The tooltips, which fade and slide, keep
+   will-change for good for the same reason, and are hidden (visibility)
+   while they don't show: they move with their icons, and Safari redrew all
+   eight layers every frame. */
+
+.collage-dock {
+  --dk-glass: url(/playground/dock/glass-light.webp);
+  /* The bar's Liquid Glass: its rim, lit at two corners, a sheen across its
+     top and a glow inside its edge. */
+  --dk-rim: rgb(255 255 255 / 0.3);
+  --dk-rim-lit: rgb(255 255 255 / 0.95);
+  --dk-sheen: rgb(255 255 255 / 0.22);
+  --dk-glow: rgb(255 255 255 / 0.28);
+  --dk-drop: rgb(0 0 0 / 0.35);
+  --dk-ink: rgb(4 4 4 / 0.62); /* running dots */
+  --dk-rule: rgb(4 4 4 / 0.15); /* the divider */
+  --dk-base: 56px; /* resting icon side (3.5rem) */
+  /* The tooltips' Liquid Glass. */
+  --dk-tip-fill: rgb(255 255 255 / 0.3);
+  --dk-tip-ink: rgb(0 0 0 / 0.85);
+  --dk-tip-edge: rgb(255 255 255 / 0.5);
+  --dk-tip-shine: rgb(255 255 255 / 0.85);
+  --dk-tip-glint: rgb(255 255 255 / 0.45);
+  background: #d29d82; /* the wallpaper's mean, until it loads */
+}
+
+@media (prefers-color-scheme: dark) {
+  .collage-dock {
+    --dk-glass: url(/playground/dock/glass-dark.webp);
+    --dk-rim: rgb(255 255 255 / 0.1);
+    --dk-rim-lit: rgb(255 255 255 / 0.5);
+    --dk-sheen: rgb(255 255 255 / 0.08);
+    --dk-glow: rgb(255 255 255 / 0.08);
+    --dk-drop: rgb(0 0 0 / 0.5);
+    --dk-ink: rgb(255 255 255 / 0.62);
+    --dk-rule: rgb(255 255 255 / 0.2);
+    --dk-tip-fill: rgb(30 30 34 / 0.42);
+    --dk-tip-ink: rgb(255 255 255 / 0.92);
+    --dk-tip-edge: rgb(255 255 255 / 0.16);
+    --dk-tip-shine: rgb(255 255 255 / 0.4);
+    --dk-tip-glint: rgb(255 255 255 / 0.18);
+  }
+}
+
+.dk-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 680px;
+  height: 425px;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 24px;
+  transform: scale(var(--dk-scale, 1));
+  transform-origin: 0 0;
+  background: url(/playground/dock/wall.webp) 0 0 / 680px 425px no-repeat;
+  contain: layout;
+}
+
+/* The bar: 0.55rem × 0.7rem padding, 3.5rem + 1.15rem tall, with the rounder
+   corners of the macOS dock. Its top sits 425 − 24 − 74.4 = 326.6 down the
+   artboard; the glass is placed from there so it lines up with the
+   wallpaper.
+
+   It is macOS's Liquid Glass. The baked glass is the see-through part; the
+   rim is a gradient in the border (a background clipped to the border box,
+   so no mask), bright at the top-left and bottom-right corners. A sheen
+   lightens the top and a soft glow lines the inside of the edge. All of it
+   is paint, redrawn as the bar widens: no layer of its own, no live blur. */
+.dk-bar {
+  position: relative;
+  display: inline-flex;
+  height: 74.4px;
+  align-items: flex-end;
+  gap: 8.8px;
+  padding: 8.8px 11.2px;
+  border: 1px solid transparent;
+  border-radius: 26px;
+  background:
+    linear-gradient(to bottom, var(--dk-sheen), transparent 45%) padding-box,
+    var(--dk-glass) 50% -326.6px / 680px 425px no-repeat border-box padding-box,
+    linear-gradient(
+        135deg,
+        var(--dk-rim-lit),
+        var(--dk-rim) 22%,
+        var(--dk-rim) 78%,
+        var(--dk-rim-lit)
+      )
+      border-box;
+  box-shadow:
+    inset 0 0 12px var(--dk-glow),
+    0 12px 28px -12px var(--dk-drop);
+  overflow: visible;
+}
+
+.dk-item {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 11.2px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dk-item:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 4px;
+}
+
+.dk-icon {
+  --s: 1;
+  position: relative;
+  bottom: 0;
+  display: block;
+  width: calc(var(--dk-base) * var(--s));
+  height: calc(var(--dk-base) * var(--s));
+}
+
+.dk-icon > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The reference's bounce, 40% and then 15% of the icon's height. */
+@keyframes dk-bounce {
+  0% {
+    bottom: 0;
+  }
+  30% {
+    bottom: calc(var(--dk-base) * var(--s) * 0.4);
+  }
+  55% {
+    bottom: 0;
+  }
+  70% {
+    bottom: calc(var(--dk-base) * var(--s) * 0.15);
+  }
+  100% {
+    bottom: 0;
+  }
+}
+
+.dk-bounce .dk-icon {
+  animation: dk-bounce 0.6s ease;
+}
+
+.dk-dot {
+  position: absolute;
+  bottom: -7.04px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--dk-ink);
+  transform: translateX(-50%);
+}
+
+.dk-divider {
+  align-self: center;
+  width: 1px;
+  height: calc(var(--dk-base) * 0.72);
+  margin: 0 3.2px;
+  background: var(--dk-rule);
+}
+
+/* The label is macOS's Liquid Glass: a capsule with no pointer that brightens
+   and saturates what is behind it, a hairline edge, and light catching the
+   top-left and bottom-right of its rim. A live backdrop-filter, unlike the
+   bar's baked glass: only the label under the pointer shows, and nothing
+   samples the backdrop while it is hidden.
+
+   The reference's 0.72rem text, but never under 9 screen px: at tile size it
+   would be a few px tall. Everything else goes in em so it keeps its
+   proportions. */
+.dk-tip {
+  position: absolute;
+  bottom: calc(100% + 8.8px);
+  left: 50%;
+  padding: 0.32em 0.85em 0.36em;
+  border-radius: 999px;
+  font-size: max(11.52px, 9px / var(--dk-scale, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--dk-tip-ink);
+  background: var(--dk-tip-fill);
+  -webkit-backdrop-filter: blur(0.3em) saturate(1.8) brightness(1.06);
+  backdrop-filter: blur(0.3em) saturate(1.8) brightness(1.06);
+  box-shadow:
+    inset 0 0 0 0.05em var(--dk-tip-edge),
+    inset 0.09em 0.11em 0.06em -0.04em var(--dk-tip-shine),
+    inset -0.09em -0.11em 0.06em -0.04em var(--dk-tip-glint),
+    0 0.3em 0.9em -0.2em rgb(0 0 0 / 0.22);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  /* Visibility switches at once on the way in and after the fade on the way
+     out (it is visible whenever either end is). */
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
+  will-change: transform, opacity;
+}
+
+/* Hover only where there is hover: after a tap on a touch screen it would
+   stick. */
+@media (hover: hover) {
+  .dk-item:hover .dk-tip {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.dk-item:focus-visible .dk-tip {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Reduced motion: no fisheye or bounce, only a gentle pop under the pointer. */
+@media (prefers-reduced-motion: reduce) {
+  .dk-icon {
+    transition:
+      width 0.15s ease,
+      height 0.15s ease;
+  }
+
+  .dk-item:hover .dk-icon,
+  .dk-item:focus-visible .dk-icon {
+    --s: 1.32;
+  }
+
+  .dk-bounce .dk-icon {
+    animation: none;
+  }
+}
