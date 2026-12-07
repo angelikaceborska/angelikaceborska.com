@@ -8,7 +8,7 @@ const CDN =
   "https://byqsupply-components.netlify.app/byq-gems/gems/infinite-collage-scroll-01/assets/medias";
 
 export const playgroundImages: string[] = Array.from(
-  { length: 5 },
+  { length: 4 },
   (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
 );
 
@@ -23,8 +23,9 @@ export const paletteImages: string[] = [
 ];
 
 // What each collage cell can show: a photo, the live folder tile
-// (folder-tile.ts), the winking smiley logotype (logo-tile.ts), the Camerall
-// camera plush (plush-tile.ts), the palette generator (palette-tile.ts), the
+// (folder-tile.ts), the winking smiley logotype (logo-tile.ts), the spinning
+// Camerall app icon (camerall-tile.ts), the Camerall camera plush
+// (plush-tile.ts), the palette generator (palette-tile.ts), the
 // biobar.ai ID card on its lanyard (lanyard-tile.ts), the macOS-style dock
 // (dock-tile.ts), the Pétalo florist poster (poster-tile.ts), the
 // fly-to-cart shop list (cart-tile.ts), the heart rate card (heart-tile.ts),
@@ -35,6 +36,7 @@ export type PlaygroundTile =
   | { kind: "image"; src: string }
   | { kind: "folder" }
   | { kind: "logo" }
+  | { kind: "camerall" }
   | { kind: "plush" }
   | { kind: "palette" }
   | { kind: "lanyard" }
@@ -49,6 +51,7 @@ export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
   { kind: "folder" },
   { kind: "logo" },
+  { kind: "camerall" },
   { kind: "plush" },
   { kind: "palette" },
   { kind: "lanyard" },

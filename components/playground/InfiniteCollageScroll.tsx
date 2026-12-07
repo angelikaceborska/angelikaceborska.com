@@ -12,6 +12,7 @@ import { createCartDemo } from "./cart-demo";
 import { createConfettiDemo } from "./confetti-demo";
 import { createPaywallDemo } from "./paywall-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
+import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
 import {
   PALETTE_ARTBOARD,
@@ -84,6 +85,8 @@ const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
 const FOLDER_WIDTH = 1.3;
 // The smiley logo tile is square too, at the base width.
 const LOGO_WIDTH = 1.0;
+// The spinning Camerall icon tile is square like the logo, at the base width.
+const CAMERALL_WIDTH = 1.0;
 // The plush tile is square, and large like the folder, so there is room to
 // grab the plush and pull it about.
 const PLUSH_WIDTH = 1.3;
@@ -157,25 +160,27 @@ function pick(ci: number, cj: number, base: number) {
       ? FOLDER_WIDTH
       : kind === "logo"
         ? LOGO_WIDTH
-        : kind === "plush"
-          ? PLUSH_WIDTH
-          : kind === "palette"
-            ? PALETTE_WIDTH
-            : kind === "lanyard"
-              ? LANYARD_WIDTH
-              : kind === "dock"
-                ? DOCK_WIDTH
-                : kind === "poster"
-                  ? POSTER_WIDTH
-                  : kind === "cart"
-                    ? CART_WIDTH
-                    : kind === "heart"
-                      ? HEART_WIDTH
-                      : kind === "confetti"
-                        ? CONFETTI_WIDTH
-                        : kind === "paywall"
-                          ? PAYWALL_WIDTH
-                          : WIDTHS[r(1) % WIDTHS.length];
+        : kind === "camerall"
+          ? CAMERALL_WIDTH
+          : kind === "plush"
+            ? PLUSH_WIDTH
+            : kind === "palette"
+              ? PALETTE_WIDTH
+              : kind === "lanyard"
+                ? LANYARD_WIDTH
+                : kind === "dock"
+                  ? DOCK_WIDTH
+                  : kind === "poster"
+                    ? POSTER_WIDTH
+                    : kind === "cart"
+                      ? CART_WIDTH
+                      : kind === "heart"
+                        ? HEART_WIDTH
+                        : kind === "confetti"
+                          ? CONFETTI_WIDTH
+                          : kind === "paywall"
+                            ? PAYWALL_WIDTH
+                            : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -268,13 +273,14 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes, palettes, lanyards, docks, posters,
-    // carts, hearts, confetti and paywalls are pooled apart, since their
-    // insides differ.
+    // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
+    // docks, posters, carts, hearts, confetti and paywalls are pooled apart,
+    // since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
     const freeLogos: HTMLDivElement[] = [];
+    const freeCameralls: HTMLDivElement[] = [];
     const freePlushes: HTMLDivElement[] = [];
     const freePalettes: HTMLDivElement[] = [];
     const freeLanyards: HTMLDivElement[] = [];
@@ -285,7 +291,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeConfetti: HTMLDivElement[] = [];
     const freePaywalls: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
-    // logo tiles wink together every few seconds (logo-tile.ts), and one
+    // logo tiles wink together every few seconds (logo-tile.ts), Camerall
+    // icons on screen spin through their faces together (camerall-tile.ts),
+    // and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
     // Palette tiles each show a photo and its palette (palette-tile.ts),
     // lanyard tiles each hang a card that swings (lanyard-tile.ts), and dock
@@ -302,6 +310,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // (paywall-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
+    const cameralls = createCamerallTiles();
     const plushStage = createPlushStage(root);
     const palettes = createPaletteTiles(paletteImages);
     const paletteDemo = createPaletteDemo();
@@ -424,6 +433,17 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         plushStage.attach(el);
         return el;
       }
+      if (tile.kind === "camerall") {
+        let el = freeCameralls.pop();
+        if (!el) {
+          el = createCamerallTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--cl-scale:${item.w / CAMERALL_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        cameralls.attach(el);
+        return el;
+      }
       if (tile.kind === "logo") {
         let el = freeLogos.pop();
         if (!el) {
@@ -472,6 +492,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "logo") {
         logoWink.detach(el);
         freeLogos.push(el);
+      } else if (el.dataset.kind === "camerall") {
+        cameralls.detach(el);
+        freeCameralls.push(el);
       } else if (el.dataset.kind === "plush") {
         plushStage.detach(el);
         freePlushes.push(el);
@@ -714,6 +737,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       io.disconnect();
       folderDemo.destroy();
       logoWink.destroy();
+      cameralls.destroy();
       plushStage.destroy();
       paletteDemo.destroy();
       palettes.destroy();
@@ -745,6 +769,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeFolders.length = 0;
       for (const el of freeLogos) el.remove();
       freeLogos.length = 0;
+      for (const el of freeCameralls) el.remove();
+      freeCameralls.length = 0;
       for (const el of freePlushes) el.remove();
       freePlushes.length = 0;
       for (const el of freePalettes) el.remove();

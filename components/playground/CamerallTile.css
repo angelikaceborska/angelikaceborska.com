@@ -1,0 +1,113 @@
+/* The Camerall icon tile (camerall-tile.ts): an app icon of the Camerall mark
+   spinning through its black, white and blue glass faces.
+
+   Laid out on a 200px artboard, scaled to the tile by --cl-scale. The icon
+   is 124px across, and each face is two halves, each pivoting on the icon's
+   vertical middle. The perspective is 6 half-icons (DRAW_D), which flares a
+   half's near edge as much as the recording does.
+
+   A half with no animation rests as designed: the black face shows, and the
+   others are turned just past edge-on, their backs (hidden) to the viewer.
+   So with reduced motion, or before a copy plays, the icon shows its black
+   face. The halves and their blurs keep will-change for good: the spin only
+   moves them by transform and opacity (the bar chart's layer-churn stall). */
+
+.collage-tile.collage-camerall {
+  /* The reference's grey, so the white face stands out from it in light
+     mode; in dark the collage's tile colour, for the black face. */
+  background: light-dark(#ececec, var(--color-neutral-800));
+}
+
+.cl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  transform: scale(var(--cl-scale, 1));
+  transform-origin: 0 0;
+}
+
+.cl-icon {
+  position: absolute;
+  inset: 38px;
+  perspective: 372px;
+  transform-style: preserve-3d;
+}
+
+.cl-half,
+.cl-blur {
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+}
+
+.cl-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  backface-visibility: hidden;
+  transform: scaleX(1) rotateY(91deg);
+  will-change: transform;
+}
+
+.cl-half[data-face="black"] {
+  transform: none;
+}
+
+.cl-l {
+  left: 0;
+  transform-origin: 100% 50%;
+}
+
+.cl-r {
+  left: 50%;
+  transform-origin: 0 50%;
+}
+
+.cl-l,
+.cl-l > .cl-blur {
+  background-position: 0 0;
+}
+
+.cl-r,
+.cl-r > .cl-blur {
+  background-position: 100% 0;
+}
+
+/* The face in two of its blurs, cross-faded in over it while its mark is
+   out of focus. */
+.cl-blur {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.cl-half[data-face="black"] {
+  background-image: url("/playground/camerall/black.webp");
+}
+.cl-half[data-face="black"] > .cl-b1 {
+  background-image: url("/playground/camerall/black-1.webp");
+}
+.cl-half[data-face="black"] > .cl-b2 {
+  background-image: url("/playground/camerall/black-2.webp");
+}
+.cl-half[data-face="white"] {
+  background-image: url("/playground/camerall/white.webp");
+}
+.cl-half[data-face="white"] > .cl-b1 {
+  background-image: url("/playground/camerall/white-1.webp");
+}
+.cl-half[data-face="white"] > .cl-b2 {
+  background-image: url("/playground/camerall/white-2.webp");
+}
+.cl-half[data-face="blue"] {
+  background-image: url("/playground/camerall/blue.webp");
+}
+.cl-half[data-face="blue"] > .cl-b1 {
+  background-image: url("/playground/camerall/blue-1.webp");
+}
+.cl-half[data-face="blue"] > .cl-b2 {
+  background-image: url("/playground/camerall/blue-2.webp");
+}
