@@ -22,6 +22,7 @@ import { LANYARD_ASPECT, createLanyardTile, createLanyardTiles } from "./lanyard
 import { DOCK_ARTBOARD, DOCK_ASPECT, createDockTile, createDockTiles, isDockControl } from "./dock-tile";
 import { POSTER_ASPECT, createPosterTile, createPosterTiles } from "./poster-tile";
 import { CART_ARTBOARD, CART_ASPECT, createCartTile, createCartTiles, isCartControl } from "./cart-tile";
+import { HEART_ARTBOARD, HEART_ASPECT, createHeartTile, createHeartTiles } from "./heart-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -68,6 +69,9 @@ const POSTER_WIDTH = 1.3;
 // The fly-to-cart tile is as wide as the dock, so its list reads and its
 // buttons stay clickable.
 const CART_WIDTH = 1.65;
+// The heart rate tile has the widget's shape (256 × 252), and is large like
+// the folder, so its chart's hours can be picked out one by one.
+const HEART_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -115,7 +119,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
                   ? POSTER_WIDTH
                   : kind === "cart"
                     ? CART_WIDTH
-                    : WIDTHS[r(1) % WIDTHS.length];
+                    : kind === "heart"
+                      ? HEART_WIDTH
+                      : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -130,7 +136,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
               ? Math.round(w * POSTER_ASPECT)
               : kind === "cart"
                 ? Math.round(w * CART_ASPECT)
-                : w;
+                : kind === "heart"
+                  ? Math.round(w * HEART_ASPECT)
+                  : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -173,8 +181,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes, palettes, lanyards, docks, posters and
-    // carts are pooled apart, since their insides differ.
+    // Photos, folders, logos, plushes, palettes, lanyards, docks, posters,
+    // carts and hearts are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -185,6 +193,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeDocks: HTMLDivElement[] = [];
     const freePosters: HTMLDivElement[] = [];
     const freeCarts: HTMLDivElement[] = [];
+    const freeHearts: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
@@ -195,6 +204,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // dock-demo.ts), posters on screen play their stamp's film
     // (poster-tile.ts), and carts send a product flying into the cart when
     // it is added (cart-tile.ts) and play a cursor loop (cart-demo.ts).
+    // Heart rate cards on screen beat together at a live reading
+    // (heart-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
@@ -206,9 +217,21 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const posters = createPosterTiles();
     const carts = createCartTiles();
     const cartDemo = createCartDemo();
+    const hearts = createHeartTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "heart") {
+        let el = freeHearts.pop();
+        if (!el) {
+          el = createHeartTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--hr-scale:${item.w / HEART_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        hearts.attach(el);
+        return el;
+      }
       if (tile.kind === "cart") {
         let el = freeCarts.pop();
         if (!el) {
@@ -348,6 +371,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         cartDemo.detach(el);
         carts.detach(el);
         freeCarts.push(el);
+      } else if (el.dataset.kind === "heart") {
+        hearts.detach(el);
+        freeHearts.push(el);
       } else {
         free.push(el);
       }
@@ -565,6 +591,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       posters.destroy();
       cartDemo.destroy();
       carts.destroy();
+      hearts.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -594,6 +621,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freePosters.length = 0;
       for (const el of freeCarts) el.remove();
       freeCarts.length = 0;
+      for (const el of freeHearts) el.remove();
+      freeHearts.length = 0;
     };
   }, []);
 

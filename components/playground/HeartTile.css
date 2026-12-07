@@ -1,0 +1,249 @@
+/* The heart rate tile (heart-tile.ts), measured frame by frame from
+   Angelika's screen recording of the widget at 2×. The card is laid out on a
+   256 × 252 artboard and scaled to the tile by --hr-scale. Its colours are
+   the site's tokens, so it follows prefers-color-scheme: the bars and grid
+   are the ink mixed into the surface, opaque, so nothing under them shows.
+
+   The heart's beat animates a transform and the current hour's bar breathes
+   by opacity, on and on, so both keep will-change for good: otherwise Safari
+   moves each onto a layer for every beat and flattens it back after, which
+   inside the scaled, rounded tile redraws much of it (the bar chart's
+   layer-churn stall). */
+
+.collage-tile.collage-heart {
+  --hr-ink: var(--color-main);
+  --hr-muted: var(--color-muted);
+  --hr-paper: var(--color-surface);
+  --hr-grid: color-mix(in srgb, var(--hr-ink) 7%, var(--hr-paper));
+  --hr-grid-on: color-mix(in srgb, var(--hr-ink) 22%, var(--hr-paper));
+  --hr-bar: color-mix(in srgb, var(--hr-ink) 35%, var(--hr-paper));
+  --hr-bar-dim: color-mix(in srgb, var(--hr-ink) 22%, var(--hr-paper));
+  background: var(--hr-paper);
+  color: var(--hr-ink);
+}
+
+.hr-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 256px;
+  height: 252px;
+  line-height: 1; /* PP Mori's baseline then sits 0.85em below a line's top */
+  transform: scale(var(--hr-scale, 1));
+  transform-origin: 0 0;
+  contain: layout;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ─── The reading: its value's baseline at 53 ─────────────────────────────── */
+.hr-reading {
+  position: absolute;
+  top: 17.725px; /* 53 − 0.85 × 41.5 */
+  left: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.hr-value {
+  font-size: 41.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.hr-unit {
+  font-size: 17px;
+  color: var(--hr-muted);
+}
+
+/* The hour under the mouse; empty otherwise. */
+.hr-time {
+  font-size: 13px;
+  color: var(--hr-muted);
+}
+
+.hr-heart {
+  position: absolute;
+  top: 22.25px;
+  left: 215.25px;
+  width: 22px;
+  height: 19px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hr-muted);
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* ─── Peak and minimum ────────────────────────────────────────────────────── */
+.hr-key {
+  position: absolute;
+  left: 20.25px;
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.hr-key-peak {
+  top: 80.75px;
+  background: var(--hr-ink);
+}
+
+.hr-key-min {
+  top: 106.75px;
+  border: 1.5px solid var(--hr-ink);
+  background: var(--hr-paper);
+}
+
+.hr-stat {
+  position: absolute;
+  left: 34.5px;
+  display: flex;
+  gap: 9px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Baselines at 88.25 and 114.25. */
+.hr-stat-peak {
+  top: 77.2px;
+}
+
+.hr-stat-min {
+  top: 103.2px;
+}
+
+.hr-label {
+  color: var(--hr-muted);
+  letter-spacing: 0.04em;
+}
+
+.hr-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ─── The chart: 24 hours, a gridline every 9px ───────────────────────────── */
+.hr-chart {
+  position: absolute;
+  top: 126.75px;
+  left: 0;
+  width: 256px;
+  height: 84px;
+}
+
+/* An hour's column, 9px wide, centred on its gridline. */
+.hr-col {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 100%;
+}
+
+.hr-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: var(--hr-grid);
+}
+
+/* The hour's range. Its colour fades as the mouse moves along the chart; the
+   gridline switches at once, as in the recording. */
+.hr-bar {
+  position: absolute;
+  left: 2.5px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--hr-bar);
+  transition: background-color 150ms ease-out;
+}
+
+.hr-col[data-now] .hr-bar {
+  background: var(--hr-ink);
+  will-change: opacity;
+}
+
+/* The current hour breathes while the tile is on screen. --hr-phase puts
+   every copy at the same point of the breath. */
+.collage-heart[data-live] .hr-col[data-now] .hr-bar {
+  animation: hr-breathe 1s ease-in-out var(--hr-phase, 0ms) infinite alternate;
+}
+
+@keyframes hr-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* An hour under the mouse: every bar dims, the current hour's too, and that
+   hour's bar and gridline darken. */
+.hr-card[data-hover] .hr-col .hr-bar {
+  background: var(--hr-bar-dim);
+}
+
+.hr-card[data-hover] .hr-col[data-on] .hr-bar {
+  background: var(--hr-ink);
+}
+
+.hr-col[data-on] .hr-grid {
+  background: var(--hr-grid-on);
+}
+
+/* The day's peak and minimum, on their bars' ends, each with a hairline of
+   the paper round it that parts it from its bar. */
+.hr-peak,
+.hr-min {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--hr-paper);
+}
+
+.hr-peak {
+  background: var(--hr-ink);
+}
+
+.hr-min {
+  border: 1.5px solid var(--hr-ink);
+  background: var(--hr-paper);
+}
+
+/* Hour labels, every six hours; baselines at 229.25. */
+.hr-axis {
+  position: absolute;
+  top: 219.475px; /* 229.25 − 0.85 × 11.5 */
+  font-size: 11.5px;
+  color: var(--hr-muted);
+  white-space: nowrap;
+}
+
+/* Where the mouse picks an hour: the chart and its labels, edge to edge. */
+.hr-hit {
+  position: absolute;
+  top: 120px;
+  left: 0;
+  width: 256px;
+  height: 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collage-heart[data-live] .hr-col[data-now] .hr-bar {
+    animation: none;
+  }
+  .hr-bar {
+    transition: none;
+  }
+}
