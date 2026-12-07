@@ -14,8 +14,11 @@ import "./PosterTile.css";
 // The film plays under the artwork (art.svg): the poster with a stamp-shaped
 // window cut out of it, perforations and all, and the flower, its middle open,
 // on top. So the stamp's shape is paint, with no mask or clip on the video.
+// Figma's dark posters (923:52 on) differ only in colour, so dark mode swaps
+// in art-dark.svg through a <picture>, which loads only the one it shows.
 
 const ART = "/playground/poster/art.svg";
+const ART_DARK = "/playground/poster/art-dark.svg";
 const FILM = "/playground/poster/stamp.mp4";
 const STILL = "/playground/poster/stamp.webp"; // the film's first frame
 
@@ -45,13 +48,18 @@ export function createPosterTile(): HTMLDivElement {
   film.setAttribute("playsinline", "");
   film.src = FILM;
 
+  const picture = document.createElement("picture");
+  const dark = document.createElement("source");
+  dark.media = "(prefers-color-scheme: dark)";
+  dark.srcset = ART_DARK;
   const art = document.createElement("img");
   art.className = "fp-art";
   art.src = ART;
   art.alt = "";
   art.draggable = false;
+  picture.append(dark, art);
 
-  el.append(film, art);
+  el.append(film, picture);
   return el;
 }
 
