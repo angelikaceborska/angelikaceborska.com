@@ -1,0 +1,480 @@
+/* The paywall tile (paywall-tile.ts), from the Figma section "Paywall"
+   (928:808). The phone screen is laid out on Figma's 402 × 874 frame and
+   scaled to the tile by --pw-scale. Every size and font here is Figma's.
+
+   Its colours are role tokens (--pw-*) set below with light-dark(), so it
+   follows prefers-color-scheme like the rest of the page. The light values
+   are Figma's "Paywall - Yearly" and "Paywall - Monthly" (928:565, 928:701),
+   the dark ones its dark frames of the same names (928:1005, 928:1090). The
+   envelope photo and the badge's blue are the same in both.
+
+   Its fonts are Figma's: Archivo Bold and Lora Italic for the headline,
+   Inter for the rest, loaded through next/font in InfiniteCollageScroll.tsx
+   (--font-pw-*, not preloaded). The status bar's clock is SF Pro, the
+   system font on Apple devices.
+
+   The strip of plans slides by transform and keeps will-change for good:
+   otherwise Safari moves it onto a layer for every page and flattens it
+   back after, which inside the scaled, rounded tile redraws much of it (the
+   bar chart's layer-churn stall). The note's lines are revealed by
+   clip-path, which only repaints the few px of each line. */
+
+.collage-tile.collage-paywall {
+  --pw-screen: light-dark(#f4f2ee, #0f0e0d);
+  --pw-card: light-dark(#fff, #1c1c1e);
+  --pw-ink: light-dark(#151515, #f7f7f7); /* the headline */
+  --pw-text: light-dark(#212121, #f7f7f7);
+  --pw-muted: light-dark(#666, rgb(247 247 247 / 0.6));
+  --pw-faint: light-dark(rgb(102 102 102 / 0.7), rgb(247 247 247 / 0.42));
+  --pw-status: light-dark(#141414, #f7f7f7);
+  --pw-divider: light-dark(#eee, #2a2927);
+  --pw-check: light-dark(#bdbdbd, #636366);
+  --pw-tick: light-dark(#fff, #f7f7f7);
+}
+
+.collage-tile.collage-paywall,
+.collage-tile.collage-paywall[data-lg] {
+  /* the phone's own corners */
+  border-radius: calc(58px * var(--pw-scale, 1));
+  background: var(--pw-screen);
+}
+
+.pw {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  transform: scale(var(--pw-scale, 1));
+  transform-origin: 0 0;
+  contain: layout;
+  font-family: var(--font-pw-inter), system-ui, sans-serif;
+  font-weight: 400;
+  color: var(--pw-text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pw p {
+  margin: 0;
+}
+
+.pw img {
+  display: block;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+
+.pw svg {
+  display: block;
+  flex: none;
+}
+
+/* ─── Status bar ──────────────────────────────────────────────────────────── */
+.pw-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 402px;
+  height: 62px;
+  padding: 3px 8px 0;
+  box-sizing: border-box;
+  color: var(--pw-status);
+}
+
+.pw-time,
+.pw-levels {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.pw-time {
+  height: 13px;
+}
+
+.pw-time > span {
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 17.67px;
+  font-weight: 590;
+  line-height: 22px;
+}
+
+/* The Dynamic Island. Figma's dark status bar leaves it out: on the dark
+   screen it doesn't show. */
+.pw-island {
+  display: block;
+  flex: none;
+  width: 95px;
+  height: 36.667px;
+  margin-top: 0.167px;
+  border-radius: 100px;
+  background: light-dark(#000, transparent);
+}
+
+.pw-levels {
+  gap: 8px;
+}
+
+.pw-cell {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.333px;
+  padding-top: 1.333px;
+}
+
+.pw-cell > i {
+  display: block;
+  width: 3.333px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.pw-cell > i:nth-child(1) {
+  height: 6.333px;
+}
+.pw-cell > i:nth-child(2) {
+  height: 8.67px;
+}
+.pw-cell > i:nth-child(3) {
+  height: 11px;
+}
+.pw-cell > i:nth-child(4) {
+  height: 13.667px;
+}
+
+/* ─── Liquid Glass ────────────────────────────────────────────────────────────
+   Figma's glass buttons are layers of blended fills under a glass effect,
+   which CSS can't draw. These are its renders, sampled in each theme: a
+   fill a shade darker at the top than at the bottom, a bright rim, and
+   Figma's own edge and shadow. The fill runs through four stops: in light
+   they lie on a straight line, and in dark the glass brightens over its
+   last sixth, toward its bottom rim, and Figma's edge renders as a black
+   hairline. */
+.pw-close,
+.pw-cta {
+  background: linear-gradient(
+    180deg,
+    var(--glass-0),
+    var(--glass-50) 50%,
+    var(--glass-85) 85%,
+    var(--glass-100)
+  );
+}
+
+.pw-close {
+  --glass-0: light-dark(#e9e7e5, #201f1e);
+  --glass-50: light-dark(rgb(238.5 236.5 234.5), #252423);
+  --glass-85: light-dark(rgb(242.35 240.35 238.35), #2c2b2a);
+  --glass-100: light-dark(#f4f2f0, #363534);
+  --glass-rim-low: light-dark(#fffdfb, #4e4d4c);
+  --glass-rim-high: light-dark(rgb(255 255 255 / 0.7), #4c4b4a);
+  --glass-edge: light-dark(#d0d0d0, #000);
+  --glass-ring: light-dark(#e8e8e8, #000);
+  --glass-drop: light-dark(rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.04));
+  position: absolute;
+  top: 66px;
+  left: 330px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--pw-status);
+  box-shadow:
+    inset 0 -1.5px 0 var(--glass-rim-low),
+    inset 0 1px 0 var(--glass-rim-high),
+    1.364px 0 0 -0.818px var(--glass-edge),
+    -1.364px 0 0 -0.818px var(--glass-edge),
+    0 0 0 0.545px var(--glass-ring),
+    0 8.727px 16.364px var(--glass-drop);
+}
+
+/* ─── The envelope and its note ───────────────────────────────────────────── */
+.pw-envelope {
+  position: absolute;
+}
+
+/* One line of the note's handwriting: its band of ink.webp. paywall-tile.ts
+   writes it on and rubs it out with clip-path. */
+.pw-line {
+  position: absolute;
+  display: block;
+  background-image: url("/playground/paywall/ink.webp");
+  background-repeat: no-repeat;
+}
+
+/* ─── Headline ────────────────────────────────────────────────────────────── */
+.pw-headline {
+  position: absolute;
+  top: 262px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 354px;
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -1.28px;
+  text-align: center;
+  color: var(--pw-ink);
+}
+
+.pw-headline-bold {
+  font-family: var(--font-pw-archivo), system-ui, sans-serif;
+  font-weight: 700;
+  font-variation-settings: "wdth" 100;
+}
+
+.pw-headline-italic {
+  font-family: var(--font-pw-lora), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.pw-body {
+  position: absolute;
+  top: 346px;
+  left: 24px;
+  width: 354px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--pw-muted);
+}
+
+/* ─── Plans ───────────────────────────────────────────────────────────────── */
+.pw-plans {
+  position: absolute;
+  top: 398px;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 43px;
+  will-change: transform;
+}
+
+.pw-plan {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  width: 316px;
+  padding: 24px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: var(--pw-card);
+}
+
+.pw-plan-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pw-plan-name {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.pw-plan-sub {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--pw-muted);
+}
+
+.pw-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pw-benefits > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.pw-check-dot {
+  fill: var(--pw-check);
+}
+
+.pw-check-tick {
+  stroke: var(--pw-tick);
+}
+
+.pw-divider {
+  display: block;
+  height: 1px;
+  background: var(--pw-divider);
+}
+
+.pw-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.pw-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.pw-amount > b {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.pw-amount > span {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pw-price-note {
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--pw-muted);
+}
+
+.pw-cta {
+  --glass-0: light-dark(#f0f0f0, #2a2a2c);
+  --glass-50: light-dark(#f4f4f4, #303032);
+  --glass-85: light-dark(rgb(246.8 246.8 246.8), #333335);
+  --glass-100: light-dark(#f8f8f8, #3f3f41);
+  --glass-rim-low: light-dark(#fff, #555557);
+  --glass-rim-high: light-dark(rgb(255 255 255 / 0.9), #535355);
+  --glass-edge: light-dark(#d0d0d0, #000);
+  --glass-ring: light-dark(#e8e8e8, #000);
+  --glass-drop: light-dark(rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.04));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  border-radius: 1000px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 18px;
+  font-feature-settings: "ss16" 1;
+  color: light-dark(#212121, #f5f5f5);
+  box-shadow:
+    inset 0 -1.5px 0 var(--glass-rim-low),
+    inset 0 1px 0 var(--glass-rim-high),
+    1.25px 0 0 -0.75px var(--glass-edge),
+    -1.25px 0 0 -0.75px var(--glass-edge),
+    0 0 0 0.5px var(--glass-ring),
+    0 8px 15px var(--glass-drop);
+}
+
+/* Figma's #151515 under its glass renders black. In dark its tint is
+   #f7f7f7, and the glass over it renders a little darker at the top and
+   white at the bottom, with a bright top rim, its backing half a px past
+   its edge. */
+.pw-cta-prominent {
+  --glass-0: light-dark(#000, #efefef);
+  --glass-50: light-dark(#000, #f5f5f5);
+  --glass-85: light-dark(#000, #f9f9f9);
+  --glass-100: light-dark(#000, #fff);
+  --glass-rim-high: light-dark(transparent, #fcfcfc);
+  --glass-edge: #e6e6e6;
+  --glass-ring: light-dark(transparent, #f7f7f7);
+  color: light-dark(#fff, #000);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-high),
+    1.25px 0 0 0 var(--glass-edge),
+    -1.25px 0 0 0 var(--glass-edge),
+    0 0 0 0.5px var(--glass-ring),
+    0 8px 15px var(--glass-drop);
+}
+
+.pw-badge {
+  position: absolute;
+  top: -13px;
+  left: 114px;
+  padding: 4px 12px;
+  border-radius: 1000px;
+  background: #2684ff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #fff;
+}
+
+/* ─── Footer ──────────────────────────────────────────────────────────────── */
+.pw-links {
+  position: absolute;
+  top: 757px;
+  left: 24px;
+  width: 354px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  white-space: pre-wrap;
+  color: var(--pw-muted);
+}
+
+.pw-fine {
+  position: absolute;
+  top: 806px;
+  left: 36px;
+  width: 330px;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--pw-faint);
+}
+
+/* The demo's hand cursor (paywall-demo.ts): the folder's hand (hand.svg, see
+   FolderTile.css) at the same size on screen. Both tiles are 1.3× the base
+   width, this one over a 402px frame and the folder over 320px, so every
+   size here is the folder's × 1.25625. The offsets put the index fingertip
+   on the translate written by the script. */
+.pw-hand {
+  position: absolute;
+  top: -0.628px;
+  left: -8.794px;
+  z-index: 3;
+  width: 21.98px;
+  height: 27.64px;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 8.794px 0.628px;
+  will-change: translate;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
+}
+
+.pw-hand[data-visible] {
+  opacity: 1;
+}
+
+.pw-hand[data-press] {
+  scale: 0.88;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-hand {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 // The machinery of a live tile playing itself on a loop, in the manner of the
 // hero's NowPlayingAutoplay: a scripted cursor works the tile. The palette,
-// dock, cart and Celebrate demos run on it; folder-demo.ts, the first, has its
-// own copy.
+// dock, cart, Celebrate and paywall demos run on it; folder-demo.ts, the
+// first, has its own copy.
 //
 // The collage pools tiles, and more than one copy of a kind can be on screen.
 // They all show the same moment: one script, its state shown on every attached

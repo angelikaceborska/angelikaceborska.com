@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Onest } from "next/font/google";
+import { Archivo, Inter, Lora, Onest } from "next/font/google";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
@@ -10,6 +10,7 @@ import { createPaletteDemo } from "./palette-demo";
 import { createDockDemo } from "./dock-demo";
 import { createCartDemo } from "./cart-demo";
 import { createConfettiDemo } from "./confetti-demo";
+import { createPaywallDemo } from "./paywall-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
 import {
@@ -31,6 +32,7 @@ import {
   createConfettiTiles,
   isConfettiControl,
 } from "./confetti-tile";
+import { PAYWALL_ARTBOARD, PAYWALL_ASPECT, createPaywallTile, createPaywallTiles } from "./paywall-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -40,6 +42,29 @@ const onest = Onest({
   subsets: ["latin"],
   weight: ["500"],
   variable: "--font-onest",
+  preload: false,
+});
+
+// The paywall is set in Figma's fonts: Archivo Bold and Lora Italic for its
+// headline and Inter for the rest. Scoped the same way (read in
+// PaywallTile.css), and not preloaded either.
+const paywallArchivo = Archivo({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-pw-archivo",
+  preload: false,
+});
+const paywallLora = Lora({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["italic"],
+  variable: "--font-pw-lora",
+  preload: false,
+});
+const paywallInter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-pw-inter",
   preload: false,
 });
 
@@ -83,6 +108,9 @@ const HEART_WIDTH = 1.3;
 // The Celebrate tile has the Bencho block's frame (300 × 280), and is large
 // like the folder, so its button stays clickable and the burst has room.
 const CONFETTI_WIDTH = 1.3;
+// The paywall tile has the Figma phone's shape (402 × 874), and is large like
+// the folder, so its plans can be made out and tapped.
+const PAYWALL_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -134,7 +162,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
                       ? HEART_WIDTH
                       : kind === "confetti"
                         ? CONFETTI_WIDTH
-                        : WIDTHS[r(1) % WIDTHS.length];
+                        : kind === "paywall"
+                          ? PAYWALL_WIDTH
+                          : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -153,7 +183,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
                   ? Math.round(w * HEART_ASPECT)
                   : kind === "confetti"
                     ? Math.round(w * CONFETTI_ASPECT)
-                    : w;
+                    : kind === "paywall"
+                      ? Math.round(w * PAYWALL_ASPECT)
+                      : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -197,7 +229,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, plushes, palettes, lanyards, docks, posters,
-    // carts, hearts and confetti are pooled apart, since their insides differ.
+    // carts, hearts, confetti and paywalls are pooled apart, since their
+    // insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -210,6 +243,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeCarts: HTMLDivElement[] = [];
     const freeHearts: HTMLDivElement[] = [];
     const freeConfetti: HTMLDivElement[] = [];
+    const freePaywalls: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
@@ -223,7 +257,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // Heart rate cards on screen beat together at a live reading
     // (heart-tile.ts), and a Celebrate button throws confetti over its tile
     // when pressed (confetti-tile.ts) and plays a cursor loop
-    // (confetti-demo.ts).
+    // (confetti-demo.ts). Paywalls page between their plans as the note in
+    // the envelope rewrites itself (paywall-tile.ts), on a cursor loop too
+    // (paywall-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
@@ -238,9 +274,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const hearts = createHeartTiles();
     const confetti = createConfettiTiles();
     const confettiDemo = createConfettiDemo();
+    const paywalls = createPaywallTiles();
+    const paywallDemo = createPaywallDemo(paywalls);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "paywall") {
+        let el = freePaywalls.pop();
+        if (!el) {
+          el = createPaywallTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--pw-scale:${item.w / PAYWALL_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        paywalls.attach(el);
+        paywallDemo.attach(el);
+        return el;
+      }
       if (tile.kind === "confetti") {
         let el = freeConfetti.pop();
         if (!el) {
@@ -410,6 +460,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         confettiDemo.detach(el);
         confetti.detach(el);
         freeConfetti.push(el);
+      } else if (el.dataset.kind === "paywall") {
+        paywallDemo.detach(el);
+        paywalls.detach(el);
+        freePaywalls.push(el);
       } else {
         free.push(el);
       }
@@ -632,6 +686,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       hearts.destroy();
       confettiDemo.destroy();
       confetti.destroy();
+      paywallDemo.destroy();
+      paywalls.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -665,6 +721,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeHearts.length = 0;
       for (const el of freeConfetti) el.remove();
       freeConfetti.length = 0;
+      for (const el of freePaywalls) el.remove();
+      freePaywalls.length = 0;
     };
   }, []);
 
@@ -675,7 +733,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
       // pan-y, not none: on touch a vertical swipe still scrolls the page,
       // and a drag that starts sideways pans the collage in any direction.
-      className={`collage ${onest.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
+      className={`collage ${onest.variable} ${paywallArchivo.variable} ${paywallLora.variable} ${paywallInter.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
     >
       {/* stage: tiles are appended here imperatively */}
       <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
