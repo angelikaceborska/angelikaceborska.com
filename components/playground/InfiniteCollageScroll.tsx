@@ -6,6 +6,8 @@ import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
+import { createPaletteDemo } from "./palette-demo";
+import { createDockDemo } from "./dock-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
 import {
@@ -169,13 +171,17 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
     // Palette tiles each show a photo and its palette (palette-tile.ts),
     // lanyard tiles each hang a card that swings (lanyard-tile.ts), and dock
-    // tiles magnify their icons under the pointer (dock-tile.ts).
+    // tiles magnify their icons under the pointer (dock-tile.ts). Palettes
+    // and docks on screen play cursor loops too (palette-demo.ts,
+    // dock-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
     const palettes = createPaletteTiles(paletteImages);
+    const paletteDemo = createPaletteDemo();
     const lanyards = createLanyardTiles();
     const docks = createDockTiles();
+    const dockDemo = createDockDemo(docks);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
@@ -189,6 +195,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         el.style.cssText = `width:${item.w}px;height:${item.h}px;--dk-scale:${scale}`;
         el.toggleAttribute("data-lg", item.lg);
         docks.attach(el, scale);
+        dockDemo.attach(el);
         return el;
       }
       if (tile.kind === "lanyard") {
@@ -211,6 +218,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         el.style.cssText = `width:${item.w}px;height:${item.h}px;--pal-scale:${item.w / PALETTE_ARTBOARD}`;
         el.toggleAttribute("data-lg", item.lg);
         palettes.attach(el, item.variant);
+        paletteDemo.attach(el);
         return el;
       }
       if (tile.kind === "plush") {
@@ -276,12 +284,14 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         plushStage.detach(el);
         freePlushes.push(el);
       } else if (el.dataset.kind === "palette") {
+        paletteDemo.detach(el);
         palettes.detach(el);
         freePalettes.push(el);
       } else if (el.dataset.kind === "lanyard") {
         lanyards.detach(el);
         freeLanyards.push(el);
       } else if (el.dataset.kind === "dock") {
+        dockDemo.detach(el);
         docks.detach(el);
         freeDocks.push(el);
       } else {
@@ -487,8 +497,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       folderDemo.destroy();
       logoWink.destroy();
       plushStage.destroy();
+      paletteDemo.destroy();
       palettes.destroy();
       lanyards.destroy();
+      dockDemo.destroy();
       docks.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);

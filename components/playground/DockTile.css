@@ -239,10 +239,41 @@
   }
 }
 
-.dk-item:focus-visible .dk-tip {
+.dk-item:focus-visible .dk-tip,
+.dk-item[data-hover] .dk-tip {
   visibility: visible;
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* The demo's arrow (dock-demo.ts), the hero's (bar-chart/icons/cursor.svg) at
+   twice its size: on the artboard that is about a macOS pointer beside the
+   56px icons. Its tip is the SVG's top-left corner, so the translate written
+   by the script lands the tip on the target and the click shrinks the arrow
+   around it. It stays on its own layer for good, like the hero's. */
+.dk-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 23.18px;
+  height: 36.45px;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: translate;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
+}
+
+.dk-cursor[data-visible] {
+  opacity: 1;
+}
+
+.dk-cursor[data-press] {
+  scale: 0.85;
 }
 
 /* Reduced motion: no fisheye or bounce, only a gentle pop under the pointer. */

@@ -128,8 +128,44 @@
   }
 }
 
+/* The demo's hand stands in for :hover. */
+.pal-gen[data-hover] .pal-icon {
+  opacity: 0.58;
+}
+
+/* The demo's hand cursor (palette-demo.ts): the folder's hand (hand.svg, see
+   FolderTile.css), at the same size on screen. The tiles are the same width,
+   so the bar's px are 320/260 of the folder's, and every size here is the
+   folder's × 0.8125. The offsets put the index fingertip on the translate
+   written by the script. */
+.pal-hand {
+  position: absolute;
+  top: -0.41px;
+  left: -5.69px;
+  display: block;
+  width: 14.22px;
+  height: 17.88px;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 5.69px 0.41px;
+  will-change: translate;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
+}
+
+.pal-hand[data-visible] {
+  opacity: 1;
+}
+
+.pal-hand[data-press] {
+  scale: 0.88;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pal-icon {
+  .pal-icon,
+  .pal-hand {
     transition: none;
   }
 }

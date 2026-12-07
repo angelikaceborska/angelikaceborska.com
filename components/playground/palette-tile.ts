@@ -1,4 +1,5 @@
 import { assetUrl } from "@/components/bar-chart/asset";
+import handImg from "./hand.svg";
 import { paletteFromImage } from "./palette-extract";
 import refreshIcon from "./refresh-cw.svg";
 import "./PaletteTile.css";
@@ -68,10 +69,12 @@ const markup = (goo: string) => `
     ).join("")}</div>
   </div>
   <button type="button" tabindex="-1" class="pal-gen" aria-label="New palette"><img class="pal-icon" src="${assetUrl(refreshIcon)}" width="15" height="15" alt="" draggable="false"></button>
+  <img class="pal-hand" src="${assetUrl(handImg)}" alt="" aria-hidden="true" draggable="false">
   <svg class="pal-defs" aria-hidden="true" focusable="false"><filter id="${goo}" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${GOO_BLUR}"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${GOO_ALPHA}"/></filter></svg>
 </div>`;
 
-// A tile for the collage's pool. The collage sets its size and --pal-scale.
+// A tile for the collage's pool. The collage sets its size and --pal-scale;
+// palette-demo.ts moves the hand cursor.
 export function createPaletteTile(): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "collage-tile collage-palette";

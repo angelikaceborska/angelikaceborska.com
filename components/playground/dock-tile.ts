@@ -1,3 +1,5 @@
+import { assetUrl } from "@/components/bar-chart/asset";
+import cursorImg from "@/components/bar-chart/icons/cursor.svg";
 import "./DockTile.css";
 
 // The macOS-style dock tile in the Playground collage: a small desktop whose
@@ -15,6 +17,9 @@ import "./DockTile.css";
 // The desktop is laid out at DOCK_ARTBOARD px, the reference's own sizes, and
 // scaled to the tile by --dk-scale. Distances to the pointer are measured in
 // those px too, so the fisheye spans the same icons at every tile size.
+//
+// dock-demo.ts plays the dock on a loop with the hero's arrow cursor. Its
+// pointer goes through the same frame as a visitor's.
 
 export const DOCK_ARTBOARD = 680;
 export const DOCK_ASPECT = 425 / 680; // a 16:10 screen
@@ -56,6 +61,7 @@ const markup = `
     <span class="dk-divider" aria-hidden="true"></span>
     ${item(TRASH)}
   </nav>
+  <img class="dk-cursor" src="${assetUrl(cursorImg)}" alt="" aria-hidden="true" draggable="false">
 </div>`;
 
 // A tile for the collage's pool. The collage sets its size and --dk-scale.
@@ -73,21 +79,32 @@ export function isDockControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(ITEM) !== null;
 }
 
+type Point = { x: number; y: number };
+
 export interface DockTiles {
   // `scale` is tile px per artboard px.
   attach(tile: HTMLElement, scale: number): void;
   detach(tile: HTMLElement): void;
   destroy(): void;
+  // The demo's cursor, in artboard px, or null once it has gone. Over the bar
+  // it magnifies the icons and shows the label of the one it is on, as a
+  // mouse would.
+  demo(tile: HTMLElement, at: Point | null): void;
+  // The demo's click on icon `index`: it bounces.
+  press(tile: HTMLElement, index: number): void;
 }
 
 interface TileState {
+  screen: HTMLElement;
   bar: HTMLElement;
   items: HTMLButtonElement[];
   icons: HTMLElement[];
   scales: number[];
   scale: number;
   // The pointer over the dock, in client px; null when it is elsewhere.
-  pointer: { x: number; y: number } | null;
+  pointer: Point | null;
+  demo: Point | null; // the demo's cursor, in artboard px
+  hover: number; // the icon whose label the demo's cursor shows, or -1
   focus: number; // the icon with keyboard focus, or -1
   frame: number;
   off: () => void; // removes its listeners
@@ -97,27 +114,45 @@ export function createDockTiles(): DockTiles {
   const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
   const tiles = new Map<HTMLElement, TileState>();
 
+  // The demo's cursor in client px along the dock, while it is over the bar.
+  const demoX = (st: TileState) => {
+    if (!st.demo) return null;
+    const s = st.screen.getBoundingClientRect();
+    const k = s.width / DOCK_ARTBOARD;
+    const x = s.left + st.demo.x * k;
+    const y = s.top + st.demo.y * k;
+    const b = st.bar.getBoundingClientRect();
+    return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom ? x : null;
+  };
+
   const frame = (st: TileState) => {
-    const { icons, scales, pointer } = st;
+    const { icons, items, scales, pointer } = st;
     // The collage can carry the dock out from under a still pointer, which
     // fires no pointerleave, so each frame checks it is still over the dock.
     if (pointer) {
       const hit = document.elementFromPoint(pointer.x, pointer.y);
       if (!hit || !st.bar.contains(hit)) st.pointer = null;
     }
-    // Every icon's centre is read before any is written, so the dock is laid
+    // Where the pointer is along the dock, in client px: a visitor's, or else
+    // the demo's cursor while it is over the bar.
+    const x = st.pointer ? st.pointer.x : demoX(st);
+    // Every icon's box is read before any is written, so the dock is laid
     // out once a frame rather than once per icon.
-    const centres = st.pointer
-      ? icons.map((el) => {
-          const r = el.getBoundingClientRect();
-          return r.left + r.width / 2;
-        })
-      : null;
+    const boxes = x === null ? null : icons.map((el) => el.getBoundingClientRect());
+    // The demo's cursor shows the label of the icon it is on, as :hover does
+    // for a mouse.
+    const hover = x === null || !boxes || st.pointer ? -1 : boxes.findIndex((r) => x >= r.left && x <= r.right);
+    if (hover !== st.hover) {
+      items[st.hover]?.removeAttribute("data-hover");
+      items[hover]?.setAttribute("data-hover", "");
+      st.hover = hover;
+    }
     let settled = true;
     for (let i = 0; i < icons.length; i++) {
       let target = 1;
-      if (st.pointer && centres) {
-        const k = Math.max(0, 1 - Math.abs(st.pointer.x - centres[i]) / st.scale / RANGE);
+      if (x !== null && boxes) {
+        const centre = boxes[i].left + boxes[i].width / 2;
+        const k = Math.max(0, 1 - Math.abs(x - centre) / st.scale / RANGE);
         target = 1 + MAX * (k * k * (3 - 2 * k));
       }
       if (i === st.focus) target = Math.max(target, FOCUS_SCALE);
@@ -126,7 +161,7 @@ export function createDockTiles(): DockTiles {
       icons[i].style.setProperty("--s", scales[i].toFixed(3));
     }
     st.frame =
-      settled && !st.pointer && st.focus === -1 ? 0 : requestAnimationFrame(() => frame(st));
+      settled && !st.pointer && !st.demo && st.focus === -1 ? 0 : requestAnimationFrame(() => frame(st));
   };
 
   const kick = (st: TileState) => {
@@ -210,7 +245,10 @@ export function createDockTiles(): DockTiles {
       st.scales[i] = 1;
       el.style.setProperty("--s", "1");
     });
-    for (const el of st.items) el.classList.remove(BOUNCE);
+    for (const el of st.items) {
+      el.classList.remove(BOUNCE);
+      el.removeAttribute("data-hover");
+    }
     if (document.activeElement instanceof HTMLElement && tile.contains(document.activeElement)) {
       document.activeElement.blur();
     }
@@ -223,16 +261,20 @@ export function createDockTiles(): DockTiles {
         existing.scale = scale;
         return;
       }
+      const screen = tile.querySelector<HTMLElement>(".dk-screen")!;
       const bar = tile.querySelector<HTMLElement>(".dk-bar")!;
       const items = [...tile.querySelectorAll<HTMLButtonElement>(ITEM)];
       const icons = items.map((el) => el.querySelector<HTMLElement>(".dk-icon")!);
       const st: TileState = {
+        screen,
         bar,
         items,
         icons,
         scales: icons.map(() => 1),
         scale,
         pointer: null,
+        demo: null,
+        hover: -1,
         focus: -1,
         frame: 0,
         off: () => {},
@@ -243,6 +285,16 @@ export function createDockTiles(): DockTiles {
     detach,
     destroy() {
       for (const tile of [...tiles.keys()]) detach(tile);
+    },
+    demo(tile, at) {
+      const st = tiles.get(tile);
+      if (!st || (at === null ? st.demo === null : st.demo?.x === at.x && st.demo?.y === at.y)) return;
+      st.demo = at && { x: at.x, y: at.y };
+      kick(st);
+    },
+    press(tile, index) {
+      const el = tiles.get(tile)?.items[index];
+      if (el) bounce(el);
     },
   };
 }
