@@ -8,6 +8,7 @@ import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } f
 import { createFolderDemo } from "./folder-demo";
 import { createPaletteDemo } from "./palette-demo";
 import { createDockDemo } from "./dock-demo";
+import { createCartDemo } from "./cart-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
 import {
@@ -20,6 +21,7 @@ import {
 import { LANYARD_ASPECT, createLanyardTile, createLanyardTiles } from "./lanyard-tile";
 import { DOCK_ARTBOARD, DOCK_ASPECT, createDockTile, createDockTiles, isDockControl } from "./dock-tile";
 import { POSTER_ASPECT, createPosterTile, createPosterTiles } from "./poster-tile";
+import { CART_ARTBOARD, CART_ASPECT, createCartTile, createCartTiles, isCartControl } from "./cart-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -63,6 +65,9 @@ const DOCK_WIDTH = 1.65;
 // The poster tile has the Figma poster's shape (751 × 1103), and is large
 // like the folder, so its lettering and the stamp's film can be made out.
 const POSTER_WIDTH = 1.3;
+// The fly-to-cart tile is as wide as the dock, so its list reads and its
+// buttons stay clickable.
+const CART_WIDTH = 1.65;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -108,7 +113,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
                 ? DOCK_WIDTH
                 : kind === "poster"
                   ? POSTER_WIDTH
-                  : WIDTHS[r(1) % WIDTHS.length];
+                  : kind === "cart"
+                    ? CART_WIDTH
+                    : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -121,7 +128,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
             ? Math.round(w * DOCK_ASPECT)
             : kind === "poster"
               ? Math.round(w * POSTER_ASPECT)
-              : w;
+              : kind === "cart"
+                ? Math.round(w * CART_ASPECT)
+                : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -164,8 +173,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes, palettes, lanyards, docks and posters
-    // are pooled apart, since their insides differ.
+    // Photos, folders, logos, plushes, palettes, lanyards, docks, posters and
+    // carts are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -175,6 +184,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeLanyards: HTMLDivElement[] = [];
     const freeDocks: HTMLDivElement[] = [];
     const freePosters: HTMLDivElement[] = [];
+    const freeCarts: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
@@ -182,8 +192,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // lanyard tiles each hang a card that swings (lanyard-tile.ts), and dock
     // tiles magnify their icons under the pointer (dock-tile.ts). Palettes
     // and docks on screen play cursor loops too (palette-demo.ts,
-    // dock-demo.ts), and posters on screen play their stamp's film
-    // (poster-tile.ts).
+    // dock-demo.ts), posters on screen play their stamp's film
+    // (poster-tile.ts), and carts send a product flying into the cart when
+    // it is added (cart-tile.ts) and play a cursor loop (cart-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
@@ -193,9 +204,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const docks = createDockTiles();
     const dockDemo = createDockDemo(docks);
     const posters = createPosterTiles();
+    const carts = createCartTiles();
+    const cartDemo = createCartDemo();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "cart") {
+        let el = freeCarts.pop();
+        if (!el) {
+          el = createCartTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--ftc-scale:${item.w / CART_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        carts.attach(el);
+        cartDemo.attach(el);
+        return el;
+      }
       if (tile.kind === "poster") {
         let el = freePosters.pop();
         if (!el) {
@@ -319,6 +344,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "poster") {
         posters.detach(el);
         freePosters.push(el);
+      } else if (el.dataset.kind === "cart") {
+        cartDemo.detach(el);
+        carts.detach(el);
+        freeCarts.push(el);
       } else {
         free.push(el);
       }
@@ -447,10 +476,16 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      // A press on a folder's colour dot, a palette's refresh button or a
-      // dock icon is a click, not a drag: capturing the pointer here would
-      // send the click to the root instead.
-      if (isFolderControl(e.target) || isPaletteControl(e.target) || isDockControl(e.target)) return;
+      // A press on a folder's colour dot, a palette's refresh button, a dock
+      // icon or a cart's buttons is a click, not a drag: capturing the
+      // pointer here would send the click to the root instead.
+      if (
+        isFolderControl(e.target) ||
+        isPaletteControl(e.target) ||
+        isDockControl(e.target) ||
+        isCartControl(e.target)
+      )
+        return;
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -528,6 +563,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       dockDemo.destroy();
       docks.destroy();
       posters.destroy();
+      cartDemo.destroy();
+      carts.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -555,6 +592,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeDocks.length = 0;
       for (const el of freePosters) el.remove();
       freePosters.length = 0;
+      for (const el of freeCarts) el.remove();
+      freeCarts.length = 0;
     };
   }, []);
 

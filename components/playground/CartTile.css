@@ -1,0 +1,284 @@
+/* The fly-to-cart tile (cart-tile.ts). The list is laid out at the
+   reference's own sizes (its rem at 16px) on a 448 × 384 artboard and scaled
+   to the tile by --ftc-scale. The reference is a dark page; here its colours
+   are the site's tokens, so it follows prefers-color-scheme: the page is the
+   surface, the rows and the cart the secondary surface, the badge the smiley
+   logotype's yellow.
+
+   The cart's bump, the badge's pop and a pressed button's shrink animate
+   transforms, so those keep will-change for good: otherwise Safari moves
+   each onto a layer for the animation and flattens it back after, which
+   inside the scaled, rounded tile redraws much of it (the bar chart's
+   layer-churn stall). */
+
+.collage-tile.collage-cart {
+  --ftc-card: var(--color-surface-secondary);
+  --ftc-accent: #ffcc66; /* the logotype's face */
+  --ftc-on-accent: #000;
+  background: var(--color-surface);
+  color: var(--color-main);
+}
+
+.ftc-board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 448px;
+  height: 384px;
+  transform: scale(var(--ftc-scale, 1));
+  transform-origin: 0 0;
+  contain: layout;
+}
+
+/* The reference's stage, 24rem wide, centred on the artboard. Its top leaves
+   room for the arc, which rises a little above it. */
+.ftc-stage {
+  position: absolute;
+  top: 33.8px;
+  left: 32px;
+  width: 384px;
+  padding-top: 56px;
+}
+
+.ftc-cart {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--ftc-card);
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.ftc-cart > svg {
+  width: 21.6px;
+  height: 21.6px;
+}
+
+.ftc-badge {
+  position: absolute;
+  top: -5.6px;
+  right: -5.6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4.8px;
+  border-radius: 999px;
+  background: var(--ftc-accent);
+  color: var(--ftc-on-accent);
+  font-size: 11.52px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--color-surface);
+  will-change: transform;
+}
+
+.ftc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9.6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ftc-product {
+  display: flex;
+  align-items: center;
+  gap: 13.6px;
+  padding: 11.2px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  background: var(--ftc-card);
+}
+
+.ftc-thumb {
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  max-width: none;
+  border-radius: 8px;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ftc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6px;
+  margin-right: auto;
+  line-height: 1.25;
+}
+
+.ftc-name {
+  font-size: 18.4px;
+  letter-spacing: -0.02em;
+}
+
+.ftc-price {
+  font-size: 12.8px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ftc-add {
+  align-self: stretch;
+  padding: 0 13.6px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-main) 6%, transparent);
+  color: inherit;
+  font-size: 13.6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.2s ease,
+    transform 0.12s ease;
+  will-change: transform;
+}
+
+/* Hover only where there is hover: after a tap on a touch screen it would
+   stick. */
+@media (hover: hover) {
+  .ftc-add:hover {
+    background: color-mix(in srgb, var(--color-main) 12%, transparent);
+  }
+}
+
+/* The demo's hand stands in for :hover and :active. */
+.ftc-add[data-hover] {
+  background: color-mix(in srgb, var(--color-main) 12%, transparent);
+}
+
+.ftc-add:active,
+.ftc-add[data-press] {
+  transform: scale(0.96);
+}
+
+.ftc-add:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 2px;
+}
+
+.ftc-cart:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 3px;
+}
+
+/* The copy of the photo in flight, centred on the point the script writes.
+   Its shadow is the reference's, in the text colour: a glow in dark mode, a
+   shadow in light. */
+.ftc-fly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 6.4px 16px color-mix(in srgb, var(--color-main) 35%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The photos' backdrop is #f6f6f6, which in light mode is the rows' own
+   colour (neutral-100), so the thumbnails ran into their rows. Dimmed by 7%
+   the backdrop lands on neutral-200, the border colour, and the thumbnails
+   stand apart as they do on the dark rows. The copy in flight matches the
+   thumbnail it leaves. A static filter, as on the collage's photos. */
+@media (prefers-color-scheme: light) {
+  .ftc-thumb,
+  .ftc-fly {
+    filter: brightness(0.93);
+  }
+}
+
+/* The demo's hand cursor (cart-demo.ts): the folder's hand (hand.svg, see
+   FolderTile.css), at the same size on screen. This tile is 1.65× the base
+   width over a 448px artboard, the folder 1.3× over 320px, so every size
+   here is the folder's × 1.103. The offsets put the index fingertip on the
+   translate written by the script. It flies above the photo in flight. */
+.ftc-hand {
+  position: absolute;
+  top: -0.55px;
+  left: -7.72px;
+  z-index: 6;
+  display: block;
+  width: 19.3px;
+  height: 24.27px;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 7.72px 0.55px;
+  will-change: translate;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
+}
+
+.ftc-hand[data-visible] {
+  opacity: 1;
+}
+
+.ftc-hand[data-press] {
+  scale: 0.88;
+}
+
+/* ─── Motion: the reference's, verbatim ─────────────────────────────────── */
+@keyframes ftc-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ftc-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.ftc-bump {
+  animation: ftc-bump 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.ftc-pop {
+  animation: ftc-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftc-bump,
+  .ftc-pop {
+    animation: none !important;
+  }
+  .ftc-add,
+  .ftc-hand {
+    transition: none !important;
+  }
+}
