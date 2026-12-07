@@ -19,6 +19,7 @@ import {
 } from "./palette-tile";
 import { LANYARD_ASPECT, createLanyardTile, createLanyardTiles } from "./lanyard-tile";
 import { DOCK_ARTBOARD, DOCK_ASPECT, createDockTile, createDockTiles, isDockControl } from "./dock-tile";
+import { POSTER_ASPECT, createPosterTile, createPosterTiles } from "./poster-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -59,6 +60,9 @@ const LANYARD_WIDTH = 1.3;
 // The dock tile is a 16:10 desktop, as wide as the widest photos, so its
 // icons are big enough to sweep across.
 const DOCK_WIDTH = 1.65;
+// The poster tile has the Figma poster's shape (751 × 1103), and is large
+// like the folder, so its lettering and the stamp's film can be made out.
+const POSTER_WIDTH = 1.3;
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -102,7 +106,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
               ? LANYARD_WIDTH
               : kind === "dock"
                 ? DOCK_WIDTH
-                : WIDTHS[r(1) % WIDTHS.length];
+                : kind === "poster"
+                  ? POSTER_WIDTH
+                  : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -113,7 +119,9 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
           ? Math.round(w * LANYARD_ASPECT)
           : kind === "dock"
             ? Math.round(w * DOCK_ASPECT)
-            : w;
+            : kind === "poster"
+              ? Math.round(w * POSTER_ASPECT)
+              : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   const cx = (ci + 0.5 + jx * 0.6) * CELL;
@@ -156,8 +164,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
-    // Photos, folders, logos, plushes, palettes, lanyards and docks are
-    // pooled apart, since their insides differ.
+    // Photos, folders, logos, plushes, palettes, lanyards, docks and posters
+    // are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -166,6 +174,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freePalettes: HTMLDivElement[] = [];
     const freeLanyards: HTMLDivElement[] = [];
     const freeDocks: HTMLDivElement[] = [];
+    const freePosters: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), and one
     // plush tile on screen holds the live Camerall plush (plush-tile.ts).
@@ -173,7 +182,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // lanyard tiles each hang a card that swings (lanyard-tile.ts), and dock
     // tiles magnify their icons under the pointer (dock-tile.ts). Palettes
     // and docks on screen play cursor loops too (palette-demo.ts,
-    // dock-demo.ts).
+    // dock-demo.ts), and posters on screen play their stamp's film
+    // (poster-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const plushStage = createPlushStage(root);
@@ -182,9 +192,21 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const lanyards = createLanyardTiles();
     const docks = createDockTiles();
     const dockDemo = createDockDemo(docks);
+    const posters = createPosterTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "poster") {
+        let el = freePosters.pop();
+        if (!el) {
+          el = createPosterTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+        el.toggleAttribute("data-lg", item.lg);
+        posters.attach(el);
+        return el;
+      }
       if (tile.kind === "dock") {
         let el = freeDocks.pop();
         if (!el) {
@@ -294,6 +316,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         dockDemo.detach(el);
         docks.detach(el);
         freeDocks.push(el);
+      } else if (el.dataset.kind === "poster") {
+        posters.detach(el);
+        freePosters.push(el);
       } else {
         free.push(el);
       }
@@ -502,6 +527,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       lanyards.destroy();
       dockDemo.destroy();
       docks.destroy();
+      posters.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -527,6 +553,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeLanyards.length = 0;
       for (const el of freeDocks) el.remove();
       freeDocks.length = 0;
+      for (const el of freePosters) el.remove();
+      freePosters.length = 0;
     };
   }, []);
 

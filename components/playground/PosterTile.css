@@ -1,0 +1,35 @@
+/* The Pétalo poster tile (poster-tile.ts), from the Figma section "Branding
+   concept" (921:435). Everything is placed in % of the 751 × 1103 poster,
+   which the tile has the shape of, so it needs no scale.
+
+   It shows as designed in both themes, a printed poster, and unfiltered,
+   unlike the collage's photos: the film's colours are the brand's. */
+
+.collage-tile.collage-poster {
+  background: #fffef8; /* the poster's paper, until the artwork loads */
+}
+
+/* Under the artwork's stamp window (180, 200, 390 × 493.67 on the poster),
+   with 1px of bleed all round so no paper shows at the window's soft edge. */
+.collage-poster > .fp-film {
+  position: absolute;
+  top: calc(199 / 1103 * 100%);
+  left: calc(179 / 751 * 100%);
+  width: calc(392 / 751 * 100%);
+  height: calc(495.67 / 1103 * 100%);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.collage-poster > .fp-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill; /* a tile's height is rounded to whole px */
+  filter: none;
+  transform: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

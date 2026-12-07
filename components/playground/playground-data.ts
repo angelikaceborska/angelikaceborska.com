@@ -8,7 +8,7 @@ const CDN =
   "https://byqsupply-components.netlify.app/byq-gems/gems/infinite-collage-scroll-01/assets/medias";
 
 export const playgroundImages: string[] = Array.from(
-  { length: 10 },
+  { length: 9 },
   (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
 );
 
@@ -25,9 +25,10 @@ export const paletteImages: string[] = [
 // What each collage cell can show: a photo, the live folder tile
 // (folder-tile.ts), the winking smiley logotype (logo-tile.ts), the Camerall
 // camera plush (plush-tile.ts), the palette generator (palette-tile.ts), the
-// biobar.ai ID card on its lanyard (lanyard-tile.ts) or the macOS-style dock
-// (dock-tile.ts). Each cell picks one by hash, so each live tile turns up
-// about as often as any one photo.
+// biobar.ai ID card on its lanyard (lanyard-tile.ts), the macOS-style dock
+// (dock-tile.ts) or the Pétalo florist poster (poster-tile.ts). Each cell
+// picks one by hash, so each live tile turns up about as often as any one
+// photo.
 export type PlaygroundTile =
   | { kind: "image"; src: string }
   | { kind: "folder" }
@@ -35,7 +36,8 @@ export type PlaygroundTile =
   | { kind: "plush" }
   | { kind: "palette" }
   | { kind: "lanyard" }
-  | { kind: "dock" };
+  | { kind: "dock" }
+  | { kind: "poster" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
@@ -45,4 +47,5 @@ export const playgroundTiles: PlaygroundTile[] = [
   { kind: "palette" },
   { kind: "lanyard" },
   { kind: "dock" },
+  { kind: "poster" },
 ];
