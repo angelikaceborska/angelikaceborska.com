@@ -112,6 +112,16 @@ const CONFETTI_WIDTH = 1.3;
 // the folder, so its plans can be made out and tapped.
 const PAYWALL_WIDTH = 1.3;
 
+// ─── layout: tiles never overlap ─────────────────────────────────────────────
+// The reference scatters each tile about its cell's middle by up to JITTER of
+// the cell, whatever its size, so big tiles ran over their neighbours. Here
+// every tile stays GAP_RATIO of the base width inside its own cell (half the
+// gap on each side), so no two tiles come closer than that: big tiles stray
+// less, and small ones as far as in the reference. A tile too tall for one
+// cell (the paywall) takes the cell below as well.
+const JITTER = 0.3; // the reference's: ±0.3 of the cell from its middle
+const GAP_RATIO = 0.12; // the least space between two tiles, × the base width
+
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
 // that carries the collage under the cursor keeps scrolling the page.
@@ -134,7 +144,8 @@ interface TileItem {
   variant: number; // which photo a palette tile starts on
 }
 
-function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem | null {
+// What a cell picks, before it is placed.
+function pick(ci: number, cj: number, base: number) {
   const N = TILES.length;
   const seed = hash2(ci, cj);
   const r = (salt: number) => hash2(seed, salt);
@@ -188,16 +199,43 @@ function itemFor(ci: number, cj: number, base: number, CELL: number): TileItem |
                       : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
-  const cx = (ci + 0.5 + jx * 0.6) * CELL;
-  const cy = (cj + 0.5 + jy * 0.6) * CELL;
+  return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
+}
+
+// Whether a cell's tile is too tall for it, so it takes the cell below too.
+function tall(ci: number, cj: number, base: number, CELL: number, GAP: number) {
+  const p = pick(ci, cj, base);
+  return !!p && p.h > CELL - GAP;
+}
+
+// Whether a cell holds a tall tile that shows, and so covers the cell below.
+// Down a column, a tall tile shows unless the one above it covers its cell:
+// in a run of tall picks, the first shows, the second is covered, and so on.
+function covers(ci: number, cj: number, base: number, CELL: number, GAP: number) {
+  let k = 0;
+  while (k < 64 && tall(ci, cj - k, base, CELL, GAP)) k++;
+  return k % 2 === 1;
+}
+
+function itemFor(ci: number, cj: number, base: number, CELL: number, GAP: number): TileItem | null {
+  if (covers(ci, cj - 1, base, CELL, GAP)) return null;
+  const p = pick(ci, cj, base);
+  if (!p) return null;
+  // The rows it takes, and how far it can stray in them, keeping half the
+  // gap inside its cells. No tile is wider than a cell.
+  const rows = p.h > CELL - GAP ? 2 : 1;
+  const sx = Math.min(JITTER * CELL, Math.max(0, (CELL - GAP - p.w) / 2));
+  const sy = Math.min(JITTER * CELL, Math.max(0, (rows * CELL - GAP - p.h) / 2));
+  const cx = (ci + 0.5) * CELL + p.jx * 2 * sx;
+  const cy = (cj + rows / 2) * CELL + p.jy * 2 * sy;
   return {
-    x: Math.round(cx - w / 2),
-    y: Math.round(cy - h / 2),
-    w,
-    h,
-    tile,
-    lg: wMul >= 1.3,
-    variant: r(6),
+    x: Math.round(cx - p.w / 2),
+    y: Math.round(cy - p.h / 2),
+    w: p.w,
+    h: p.h,
+    tile: p.tile,
+    lg: p.lg,
+    variant: p.variant,
   };
 }
 
@@ -219,12 +257,14 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // ── layout params ──────────────────────────────────────────────────────
     let base = 0;
     let CELL = 0;
+    let GAP = 0;
 
     function measure() {
       const vw = root!.clientWidth;
       const vh = root!.clientHeight;
       base = Math.round(Math.max(BASE_MIN, Math.min(BASE_MAX, Math.min(vw, vh) * BASE_VP_RATIO)));
       CELL = Math.round(base * CELL_RATIO);
+      GAP = Math.round(base * GAP_RATIO);
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
@@ -488,7 +528,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
       for (let ci = i0; ci <= i1; ci++) {
         for (let cj = j0; cj <= j1; cj++) {
-          const it = itemFor(ci, cj, base, CELL);
+          const it = itemFor(ci, cj, base, CELL, GAP);
           if (!it) continue;
           const x = it.x - curX;
           const y = it.y - curY;
