@@ -6,7 +6,7 @@
    follows prefers-color-scheme like the rest of the page. The light values
    are Figma's "Paywall - Yearly" and "Paywall - Monthly" (928:565, 928:701),
    the dark ones its dark frames of the same names (928:1005, 928:1090). The
-   envelope photo and the badge's blue are the same in both.
+   envelopes and the badge's blue are the same in both.
 
    Its fonts are Figma's: Archivo Bold and Lora Italic for the headline,
    Inter for the rest, loaded through next/font in InfiniteCollageScroll.tsx
@@ -195,13 +195,137 @@
     0 8.727px 16.364px var(--glass-drop);
 }
 
-/* ─── The envelope and its note ───────────────────────────────────────────── */
-.pw-envelope {
+/* ─── The envelope ───────────────────────────────────────────────────────────
+   Drawn in layers traced from Figma's photo, the same in both themes
+   (paywall-tile.ts). Yearly's envelope is light blue and Monthly's
+   ([data-pink]) is the photo's pink. The blues are the pinks turned to a
+   blue hue in OKLCH, at the same lightness and nine tenths the chroma. The
+   parts that move keep will-change for good (the bar chart's layer-churn
+   stall). */
+.pw-env {
+  --env-behind: #a6c2db;
+  --env-inside: #9fbdd8, #87aac8;
+  --env-flap-in: #afc9e0;
+  --env-flap: #b9d3eb, #b1cde5;
+  --env-pocket: #b6d2ea, #b0cce4;
+  --env-fold: #b4cee5, #acc8e0;
+  --env-shade: #033d63;
+  --env-edge: #1e4c70;
   position: absolute;
+  transform-origin: 50% 40%;
+  will-change: transform, opacity;
 }
 
-/* One line of the note's handwriting: its band of ink.webp. paywall-tile.ts
-   writes it on and rubs it out with clip-path. */
+/* The envelope behind and the one holding the card, each in a layer over
+   the whole envelope, so they arrive one after the other. The one behind
+   scales about its own middle (set in paywall-tile.ts). */
+.pw-env-back,
+.pw-env-front {
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.pw-env-front {
+  transform-origin: 50% 40%;
+}
+
+.pw-env[data-pink] {
+  --env-behind: #dcb1bd;
+  --env-inside: #d9abb7, #c995a3;
+  --env-flap-in: #e2b9c1;
+  --env-flap: #ecc3cd, #e6bcc6;
+  --env-pocket: #ebc1cc, #e5bbc5;
+  --env-fold: #e7bec5, #e2b7bf;
+  --env-shade: #602034;
+  --env-edge: #6e3242;
+}
+
+.pw-env > *,
+.pw-env-back > *,
+.pw-env-front > *,
+.pw-flap > i,
+.pw-pocket > i,
+.pw-flap-shade {
+  position: absolute;
+  display: block;
+}
+
+/* The second envelope, lying behind at an angle. */
+.pw-env-behind {
+  transform-origin: 0 100%;
+  background: var(--env-behind);
+}
+
+/* The inside, seen through the pocket's V while the card is in. */
+.pw-env-inside {
+  inset: 0;
+  background: linear-gradient(var(--env-inside));
+}
+
+.pw-flap {
+  will-change: transform;
+}
+
+.pw-flap > i,
+.pw-flap-shade,
+.pw-pocket,
+.pw-pocket > i {
+  inset: 0;
+}
+
+/* Turned from the light as it swings through edge-on. It keeps
+   will-change for its fade (the bar chart's layer-churn stall). */
+.pw-flap-shade {
+  background: var(--env-shade);
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* The flap open, standing on the hinge behind the card: its inside. */
+.pw-flap-in {
+  transform-origin: 50% 100%;
+}
+
+.pw-flap-in > i {
+  background: var(--env-flap-in);
+}
+
+/* The flap shut over the pocket: its outside. Shown only while the
+   envelope arrives. */
+.pw-flap-out {
+  visibility: hidden;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 0.5px 0.8px color-mix(in srgb, var(--env-edge) 30%, transparent));
+}
+
+.pw-flap-out > i {
+  background: linear-gradient(var(--env-flap));
+}
+
+.pw-card {
+  border-radius: 1px;
+  background: #e7e7df;
+  will-change: transform;
+}
+
+/* The pocket, with the photo's dark line where it lies on the envelope
+   behind, fading off below. */
+.pw-pocket {
+  filter:
+    drop-shadow(0 0.4px 0.4px color-mix(in srgb, var(--env-edge) 60%, transparent))
+    drop-shadow(0 0.8px 2px color-mix(in srgb, var(--env-edge) 25%, transparent));
+}
+
+.pw-pocket > i {
+  background: linear-gradient(var(--env-pocket));
+}
+
+.pw-pocket > .pw-pocket-fold {
+  background: linear-gradient(var(--env-fold));
+}
+
+/* One line of the affirmation: its band of ink.webp, on the card.
+   paywall-tile.ts writes it on with clip-path. */
 .pw-line {
   position: absolute;
   display: block;
@@ -212,7 +336,7 @@
 /* ─── Headline ────────────────────────────────────────────────────────────── */
 .pw-headline {
   position: absolute;
-  top: 262px;
+  top: 282px;
   left: 24px;
   display: flex;
   flex-direction: column;
@@ -235,17 +359,6 @@
   font-family: var(--font-pw-lora), Georgia, serif;
   font-style: italic;
   font-weight: 400;
-}
-
-.pw-body {
-  position: absolute;
-  top: 346px;
-  left: 24px;
-  width: 354px;
-  font-size: 15px;
-  line-height: 20px;
-  text-align: center;
-  color: var(--pw-muted);
 }
 
 /* ─── Plans ───────────────────────────────────────────────────────────────── */
@@ -460,13 +573,18 @@
   opacity: 0;
   transform-origin: 8.794px 0.628px;
   will-change: translate;
+  /* It fades out with an ease-in, so it stays in sight as it flies off a
+     flick and lifts (the scale, back from the press). */
   transition:
-    opacity 200ms ease-out,
+    opacity 240ms ease-in,
     scale 120ms ease-out;
 }
 
 .pw-hand[data-visible] {
   opacity: 1;
+  transition:
+    opacity 200ms ease-out,
+    scale 120ms ease-out;
 }
 
 .pw-hand[data-press] {
@@ -474,7 +592,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pw-hand {
+  .pw-hand,
+  .pw-hand[data-visible] {
     transition: none;
   }
 }
