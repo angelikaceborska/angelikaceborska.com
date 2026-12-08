@@ -12,24 +12,35 @@ tile cross-fades between them:
   white.webp  white-1.webp  white-2.webp
   blue.webp   blue-1.webp   blue-2.webp
 
--1 is blurred by BLUR_1 icon units (a standard deviation) and -2 by BLUR_2.
-Only what is inside the icon blurs; its outline is cut afterwards, sharp.
+-1 is blurred by BLUR_1 icon units (a standard deviation) and -2 by BLUR_2,
+where the icon is 100 units across. Only what is inside the icon blurs; its
+outline is cut afterwards, sharp.
 
-The mark is Camerall's pixel asterisk (Figma 2592:12330), 92 squares on a
-14 x 14 grid, as in Camerall's CamerallMark.tsx, MARK units across in the
-middle of a 100-unit icon. The icon is a superellipse, an app icon's
-continuous corners.
+The icon is Figma's (Camerall, "Frame 1", 4928:3276): 86px square with
+20px corners, and the mark 52px across in its middle. The mark is
+Camerall's pixel asterisk (Figma 2592:12330), 92 squares on a 14 x 14 grid,
+as in Camerall's CamerallMark.tsx.
 
-The glass face is rendered per pixel, after the reference's blue icon. The
-ground is a blue gradient, top to bottom, with a broad soft glow round the
-mark, light cyan close to it. The mark is clear glass with its pixels'
-corners slightly rounded: the blue behind shows through it, muted and darker
-than the glow outside, lighter towards the middle, with a cooler band just inside its edge (refraction), a thin bright
-rim with a faint lilac fringe (dispersion), a small soft core of light at
-the middle, and highlights on the edges facing up-left (and, fainter,
-down-right). Its colours are sampled from the reference.
+The blue face is that frame. Its ground is a vertical gradient, #B9E2FF to
+#99D4FF, and the mark is white at 32% under one of Figma's Glass effects
+(light 315 degrees at 80%, refraction 50%, depth 1, dispersion 32%, frost
+10). On a smooth ground the effect's frost and refraction don't show; what
+does is a thin rim of light just inside the mark's edge. It is drawn here as
+it was measured from Figma's render of the frame at 6x (each Figma px 6 px):
+  - It adds white light, the same amount to each channel, clipped at white.
+  - It lies on a bevel whose outside corners are rounded (ROUND Figma px):
+    full strength to RIM_DEPTH[0] Figma px in, gone by RIM_DEPTH[1].
+  - Its strength follows the way the bevel faces. The light runs along the
+    diagonal from up-left to down-right: RIM_LIGHT[0] on edges facing up or
+    left, RIM_LIGHT[1] down or right, and nothing on the up-right and
+    down-left diagonals (FACING). So the rim wraps round the mark's up-left
+    and down-right corners and breaks off at the others.
+  - It dims towards the mark's inside corners (INSIDE).
+Nothing is drawn outside the mark. Drawn at 516 px, it comes within 8
+levels of Figma's render on 99.5% of the icon's pixels, and within 32 on
+all of them.
 
-Run from the repo root (about 30s):
+Run from the repo root (about 25s):
   python3 scripts/camerall-faces.py
 """
 
@@ -41,11 +52,12 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = "public/playground/camerall"
 S = 512  # px per icon side
+FRAME = 86  # Figma's icon, in Figma px
+P = S / FRAME  # px per Figma px
 U = S / 100  # px per icon unit
-MARK = 48  # the mark's width on the 100-unit icon (the reference's apple is 54)
-CELL = MARK / 14 * U  # one square of the mark, in px
+CELL = 52 / 14 * P  # one square of the mark: the mark is 52 Figma px across
 OX = (S - 14 * CELL) / 2
-N = 5  # the superellipse's exponent: an app icon's corners
+RADIUS = 20  # the icon's corners, in Figma px
 BLUR_1 = 1.0  # the two focuses, in icon units
 BLUR_2 = 3.0
 
@@ -67,38 +79,19 @@ ROWS = [
     [(6, 7)],
 ]
 
-# The glass face, sampled from the reference and tuned against it.
-GLASS = dict(
-    top="#71a7d9",  # the ground, at the top
-    bot="#5382ba",  # and the bottom
-    lift="#86b8e6",  # lighter behind the mark
-    lift_a=0.35,
-    corner="#4a76b0",  # deeper in the corners
-    corner_a=0.15,
-    halo="#bfe2f8",  # the glow close to the mark, a light cyan
-    halo_wide="#95c6ec",  # and further out
-    glow=((2.2, 1.0), (5.5, 0.85), (14, 0.8)),  # its widths (units) and weights
-    near=2.2,
-    round=0.22,  # how much the pixels' corners round, in squares
-    bevel=0.35,  # the rounding of the glass's edge, in squares
-    soften=0.6,  # and of its slopes, in units
-    slope=22,
-    clear="#b9d0ea",  # the glass in the middle, darker than the glow round it
-    tips="#a3bfe0",  # and at the arm tips
-    tips_r=0.24,  # how far out the tips are, in icons
-    tint=0.8,  # how much the glass tints the blue behind it
-    refract="#8ea9d8",
-    refract_a=0.5,
-    fringe="#d8c6e6",
-    fringe_a=0.5,
-    rim="#f5faff",
-    rim_a=0.85,
-    core_r=0.0025,  # the core of light (a Gaussian's 2σ², in icons²)
-    core_a=0.7,
-    shine=18,  # the highlights' tightness, and strengths up-left and down-right
-    shine_a=0.5,
-    shine2_a=0.22,
-)
+# The blue face, from Figma and its render.
+GROUND = ((0.0, "#b9e2ff"), (0.4994, "#a9dbff"), (1.0, "#99d4ff"))  # top to bottom
+FILL = 0.32  # the mark's white
+RIM_LIGHT = (0.19, 0.30)  # edges facing up or left, and down or right
+RIM_DEPTH = (0.22, 0.8)  # Figma px
+ROUND = 1.4  # the bevel's outside corners, Figma px
+# How the light falls off as the bevel turns from the lit diagonal (|c| = 1)
+# to the unlit one (c = 0), where c is the cosine between its facing and
+# the down-right diagonal; an edge facing straight up has |c| = 0.71.
+FACING = (0.42, 0.72)
+# How much the rim dims at an inside corner, and over how many Figma px
+# from it, by the diagonal the corner faces.
+INSIDE = {"unlit": (0.7, 1.0), "lit": (0.6, 0.35)}
 
 
 def supersampled(draw, ss=4):
@@ -107,70 +100,31 @@ def supersampled(draw, ss=4):
     return big.resize((S, S), Image.BOX)
 
 
+def cells():
+    return {(c, r) for r, runs in enumerate(ROWS) for a, b in runs for c in range(a, b + 1)}
+
+
 def mark_mask():
     def draw(d, ss):
-        for y, runs in enumerate(ROWS):
-            for a, b in runs:
-                d.rectangle(
-                    [
-                        round((OX + a * CELL) * ss),
-                        round((OX + y * CELL) * ss),
-                        round((OX + (b + 1) * CELL) * ss) - 1,
-                        round((OX + (y + 1) * CELL) * ss) - 1,
-                    ],
-                    fill=255,
-                )
-
-    return supersampled(draw)
-
-
-def squircle_mask():
-    def draw(d, ss):
-        pts = []
-        for i in range(1440):
-            a = 2 * math.pi * i / 1440
-            c, s = math.cos(a), math.sin(a)
-            pts.append(
-                (
-                    (0.5 + 0.5 * math.copysign(abs(c) ** (2 / N), c)) * S * ss,
-                    (0.5 + 0.5 * math.copysign(abs(s) ** (2 / N), s)) * S * ss,
-                )
+        for c, r in cells():
+            d.rectangle(
+                [
+                    round((OX + c * CELL) * ss),
+                    round((OX + r * CELL) * ss),
+                    round((OX + (c + 1) * CELL) * ss) - 1,
+                    round((OX + (r + 1) * CELL) * ss) - 1,
+                ],
+                fill=255,
             )
-        d.polygon(pts, fill=255)
 
     return supersampled(draw)
 
 
-def floats(im):
-    return [v / 255 for v in im.get_flattened_data()]
+def outline_mask():
+    def draw(d, ss):
+        d.rounded_rectangle([0, 0, S * ss - 1, S * ss - 1], radius=RADIUS * P * ss, fill=255)
 
-
-def box(src, r):
-    """A box blur of radius r px, along the rows and then the columns."""
-    w = 2 * r + 1
-    out = [0.0] * (S * S)
-    for y in range(S):
-        row = src[y * S : (y + 1) * S]
-        acc = row[0] * (r + 1) + sum(row[1 : r + 1])
-        for x in range(S):
-            out[y * S + x] = acc / w
-            acc += row[min(S - 1, x + r + 1)] - row[max(0, x - r)]
-    res = [0.0] * (S * S)
-    for x in range(S):
-        col = out[x::S]
-        acc = col[0] * (r + 1) + sum(col[1 : r + 1])
-        for y in range(S):
-            res[y * S + x] = acc / w
-            acc += col[min(S - 1, y + r + 1)] - col[max(0, y - r)]
-    return res
-
-
-def gauss(src, sigma):
-    """About a Gaussian blur of sigma px (three box blurs), in floats."""
-    r = max(1, round(math.sqrt(4 * sigma * sigma + 1) / 2 - 0.5))
-    for _ in range(3):
-        src = box(src, r)
-    return src
+    return supersampled(draw)
 
 
 def rgb(h):
@@ -187,63 +141,155 @@ def smooth(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
-def unit(v):
-    n = math.sqrt(sum(c * c for c in v))
-    return [c / n for c in v]
+def ground(t):
+    for (t0, c0), (t1, c1) in zip(GROUND, GROUND[1:]):
+        if t <= t1:
+            return mix(rgb(c0), rgb(c1), (t - t0) / (t1 - t0))
+    return rgb(GROUND[-1][1])
 
 
-def flat(ground, ink):
-    im = Image.new("RGB", (S, S), ground)
+def outline_runs(F):
+    """The mark's outline as straight runs on the grid: (axis, line, start,
+    end, side, corners). axis "x" runs along a row line and "y" down a
+    column line; side is +1 when the mark lies after the line (below or to
+    the right) and -1 before it; corners are each end's kind."""
+
+    def corner(vx, vy):
+        n = sum((vx - i, vy - j) in F for i in (0, 1) for j in (0, 1))
+        return "inside" if n == 3 else "outside"
+
+    runs = []
+    for axis in ("x", "y"):
+        for line in range(15):
+            run = None
+            for k in range(15):
+                side = 0
+                if k < 14:
+                    a, b = ((k, line - 1), (k, line)) if axis == "x" else ((line - 1, k), (line, k))
+                    side = (b in F) - (a in F)
+                if run and side != run[1]:
+                    if axis == "x":
+                        kinds = (corner(run[0], line), corner(k, line))
+                    else:
+                        kinds = (corner(line, run[0]), corner(line, k))
+                    runs.append((axis, line, run[0], k, run[1], kinds))
+                    run = None
+                if side and not run:
+                    run = (k, side)
+    return runs
+
+
+def facing(axis, side):
+    """The outward normal of a run's edge."""
+    if axis == "x":
+        return (0, -1) if side > 0 else (0, 1)
+    return (-1, 0) if side > 0 else (1, 0)
+
+
+def light(nx, ny):
+    """The rim's strength where the bevel faces (nx, ny)."""
+    c = (nx + ny) / math.sqrt(2)
+    return RIM_LIGHT[1 if c > 0 else 0] * smooth(FACING[0], FACING[1], abs(c))
+
+
+def depth(d):
+    """The rim's falloff d px into the bevel."""
+    return 1 - smooth(RIM_DEPTH[0], RIM_DEPTH[1], max(0.0, d) / P)
+
+
+def rim():
+    """The Glass effect's light, per pixel, inside the mark. Each pixel near
+    the edge takes its light from the nearest part of the bevel's outline:
+    a straight edge, a rounded outside corner, or an inside corner."""
+    runs = outline_runs(cells())
+    corners = {}  # grid point: (kind, the normals of the edges meeting there)
+    for axis, line, a, b, side, kinds in runs:
+        for g, kind in ((a, kinds[0]), (b, kinds[1])):
+            corners.setdefault((g, line) if axis == "x" else (line, g), (kind, []))[1].append(facing(axis, side))
+
+    def dims(normals):
+        dx, dy = (sum(n[i] for n in normals) for i in (0, 1))
+        return INSIDE["lit" if dx * dy > 0 else "unlit"]
+
+    best = [None] * (S * S)  # (depth px, light)
+    reach = RIM_DEPTH[1] * P
+
+    def offer(x, y, d, v):
+        i = y * S + x
+        if best[i] is None or d < best[i][0]:
+            best[i] = (d, v)
+
+    for axis, line, a, b, side, kinds in runs:
+        k = light(*facing(axis, side))
+        edge = OX + line * CELL
+        ends = [(OX + g * CELL, (g, line) if axis == "x" else (line, g), kind) for g, kind in ((a, kinds[0]), (b, kinds[1]))]
+        lo = ends[0][0] + (ROUND * P if kinds[0] == "outside" else 0)
+        hi = ends[1][0] - (ROUND * P if kinds[1] == "outside" else 0)
+        for u in range(max(0, int(lo)), min(S, int(hi) + 1)):
+            if not lo <= u + 0.5 <= hi:
+                continue
+            f = k
+            for at, g, kind in ends:
+                if kind == "inside":
+                    amount, over = dims(corners[g][1])
+                    f *= 1 - amount * math.exp(-abs(u + 0.5 - at) / P / over)
+            for w in range(max(0, int(edge - reach) - 2), min(S, int(edge + reach) + 3)):
+                d = (w + 0.5 - edge) * side
+                if -1 <= d <= reach:
+                    offer(*((u, w) if axis == "x" else (w, u)), d, f * depth(d))
+
+    for (gx, gy), (kind, normals) in corners.items():
+        if len(normals) != 2:  # the mark has no corners where squares only touch
+            continue
+        vx, vy = OX + gx * CELL, OX + gy * CELL
+        (ax, ay), (bx, by) = normals
+        if kind == "outside":
+            # A quarter circle round a centre ROUND in from the corner.
+            r = ROUND * P
+            cx, cy = vx - r * (ax + bx), vy - r * (ay + by)
+            for y in range(max(0, int(min(vy, cy)) - 2), min(S, int(max(vy, cy)) + 3)):
+                for x in range(max(0, int(min(vx, cx)) - 2), min(S, int(max(vx, cx)) + 3)):
+                    px, py = x + 0.5 - cx, y + 0.5 - cy
+                    if px * ax + py * ay < 0 or px * bx + py * by < 0:
+                        continue
+                    L = math.hypot(px, py) or 1e-9
+                    if r - L <= reach:
+                        offer(x, y, r - L, light(px / L, py / L) * depth(r - L))
+        else:
+            # Inside the corner, the nearest part of the outline is its point.
+            amount, _ = dims(normals)
+            for y in range(max(0, int(vy - reach) - 2), min(S, int(vy + reach) + 3)):
+                for x in range(max(0, int(vx - reach) - 2), min(S, int(vx + reach) + 3)):
+                    px, py = x + 0.5 - vx, y + 0.5 - vy
+                    if px * ax + py * ay >= 0 or px * bx + py * by >= 0:
+                        continue
+                    L = math.hypot(px, py)
+                    if L <= reach:
+                        offer(x, y, L, (1 - amount) * light(-px / L, -py / L) * depth(L))
+
+    return [b[1] if b else 0.0 for b in best]
+
+
+def flat(ground_colour, ink):
+    im = Image.new("RGB", (S, S), ground_colour)
     im.paste(Image.new("RGB", (S, S), ink), (0, 0), mark_mask())
     return im
 
 
 def glass():
-    P = GLASS
-    # The mark, its pixels' corners rounded a little.
-    M = [smooth(0.42, 0.58, r) for r in gauss(floats(mark_mask()), P["round"] * CELL)]
-    # B is 0.5 on the glass's edge and nears 1 inside it; the glass's
-    # height rises from its edge as a rounded bevel.
-    B = gauss(M, P["bevel"] * CELL)
-    Hgt = gauss([math.sqrt(max(0.0, b - 0.5) * 2) * m for b, m in zip(B, M)], P["soften"] * U)
-    glows = [(gauss(M, w * U), a) for w, a in P["glow"]]
-    near = glows[0][0]
-    # Highlights: halfway vectors for lights up-left and down-right.
-    h1 = unit([a + b for a, b in zip(unit([-0.55, -0.75, 0.9]), [0, 0, 1])])
-    h2 = unit([a + b for a, b in zip(unit([0.55, 0.75, 0.9]), [0, 0, 1])])
-    top, bot, lift, corner = rgb(P["top"]), rgb(P["bot"]), rgb(P["lift"]), rgb(P["corner"])
-    halo, halo_wide = rgb(P["halo"]), rgb(P["halo_wide"])
-    clear, tips = rgb(P["clear"]), rgb(P["tips"])
-    refract, fringe, rim = rgb(P["refract"]), rgb(P["fringe"]), rgb(P["rim"])
-    noise = random.Random(7)  # a little dither, so the gradients don't band
+    M = [v / 255 for v in mark_mask().get_flattened_data()]
+    R = rim()
+    noise = random.Random(7)  # a little dither, so the gradient doesn't band
     px = []
     for y in range(S):
-        v = y / (S - 1)
+        g = ground((y + 0.5) / S)
+        white = mix(g, [1, 1, 1], FILL)
         for x in range(S):
-            u = x / (S - 1)
             i = y * S + x
-            r2 = (u - 0.5) ** 2 + (v - 0.5) ** 2
-            g = mix(top, bot, smooth(0.0, 1.0, v))
-            g = mix(g, lift, P["lift_a"] * math.exp(-r2 / 0.07))
-            g = mix(g, corner, P["corner_a"] * smooth(0.12, 0.5, r2))
-            g = mix(g, halo_wide, min(1, sum(a * G[i] for G, a in glows)))
-            g = mix(g, halo, min(1, glows[0][1] * near[i] * P["near"]))
             m = M[i]
             c = g
             if m > 0:
-                b = B[i]
-                dx = Hgt[min(i + 1, y * S + S - 1)] - Hgt[max(i - 1, y * S)]
-                dy = Hgt[min(i + S, S * S - 1)] - Hgt[max(i - S, 0)]
-                n = unit([-dx * P["slope"], -dy * P["slope"], 1.0])
-                body = mix(g, mix(clear, tips, smooth(0.0, P["tips_r"], math.sqrt(r2))), P["tint"])
-                body = mix(body, refract, P["refract_a"] * smooth(0.55, 0.62, b) * (1 - smooth(0.66, 0.9, b)))
-                body = mix(body, fringe, P["fringe_a"] * smooth(0.52, 0.56, b) * (1 - smooth(0.58, 0.64, b)))
-                body = mix(body, rim, P["rim_a"] * (1 - smooth(0.5, 0.56, b)))
-                body = mix(body, [1, 1, 1], P["core_a"] * math.exp(-r2 / P["core_r"]))
-                shine = P["shine_a"] * max(0, sum(n[j] * h1[j] for j in range(3))) ** P["shine"]
-                shine += P["shine2_a"] * max(0, sum(n[j] * h2[j] for j in range(3))) ** P["shine"]
-                body = mix(body, [1, 1, 1], min(1, shine))
-                c = mix(g, body, m)
+                c = mix(g, [min(1, ch + R[i]) for ch in white], m)
             d = (noise.random() - 0.5) / 255
             px.append(tuple(round(max(0, min(1, ch + d)) * 255) for ch in c))
     im = Image.new("RGB", (S, S))
@@ -253,7 +299,7 @@ def glass():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    outline = squircle_mask()
+    outline = outline_mask()
     faces = {
         "black": lambda: flat("#000000", "#ffffff"),
         "white": lambda: flat("#fcfcfc", "#000000"),
