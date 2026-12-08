@@ -11,6 +11,7 @@ import { createDockDemo } from "./dock-demo";
 import { createCartDemo } from "./cart-demo";
 import { createConfettiDemo } from "./confetti-demo";
 import { createPaywallDemo } from "./paywall-demo";
+import { createPopupDemo } from "./popup-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
@@ -34,6 +35,7 @@ import {
   isConfettiControl,
 } from "./confetti-tile";
 import { PAYWALL_ARTBOARD, PAYWALL_ASPECT, createPaywallTile, createPaywallTiles } from "./paywall-tile";
+import { POPUP_ARTBOARD, POPUP_ASPECT, createPopupTile, createPopupTiles, isPopupControl } from "./popup-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -114,6 +116,10 @@ const CONFETTI_WIDTH = 1.3;
 // The paywall tile has the Figma phone's shape (402 × 874), and is large like
 // the folder, so its plans can be made out and tapped.
 const PAYWALL_WIDTH = 1.3;
+// The pop-up tile is the card alone, at the size it had on a page as wide as
+// the dock (the card 576 of the page's 680), so its text reads and its
+// buttons stay clickable.
+const POPUP_WIDTH = 1.4;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -180,7 +186,9 @@ function pick(ci: number, cj: number, base: number) {
                           ? CONFETTI_WIDTH
                           : kind === "paywall"
                             ? PAYWALL_WIDTH
-                            : WIDTHS[r(1) % WIDTHS.length];
+                            : kind === "popup"
+                              ? POPUP_WIDTH
+                              : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -201,7 +209,9 @@ function pick(ci: number, cj: number, base: number) {
                     ? Math.round(w * CONFETTI_ASPECT)
                     : kind === "paywall"
                       ? Math.round(w * PAYWALL_ASPECT)
-                      : w;
+                      : kind === "popup"
+                        ? Math.round(w * POPUP_ASPECT)
+                        : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
@@ -274,8 +284,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
-    // docks, posters, carts, hearts, confetti and paywalls are pooled apart,
-    // since their insides differ.
+    // docks, posters, carts, hearts, confetti, paywalls and pop-ups are
+    // pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -290,6 +300,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeHearts: HTMLDivElement[] = [];
     const freeConfetti: HTMLDivElement[] = [];
     const freePaywalls: HTMLDivElement[] = [];
+    const freePopups: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -307,7 +318,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // when pressed (confetti-tile.ts) and plays a cursor loop
     // (confetti-demo.ts). Paywalls page between their plans as the note in
     // the envelope rewrites itself (paywall-tile.ts), on a cursor loop too
-    // (paywall-demo.ts).
+    // (paywall-demo.ts), and pop-ups spin their badges and light their
+    // button under the pointer (popup-tile.ts), on a cursor loop as well
+    // (popup-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -325,9 +338,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const confettiDemo = createConfettiDemo();
     const paywalls = createPaywallTiles();
     const paywallDemo = createPaywallDemo(paywalls);
+    const popups = createPopupTiles();
+    const popupDemo = createPopupDemo(popups);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "popup") {
+        let el = freePopups.pop();
+        if (!el) {
+          el = createPopupTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--pu-scale:${item.w / POPUP_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        popups.attach(el);
+        popupDemo.attach(el);
+        return el;
+      }
       if (tile.kind === "paywall") {
         let el = freePaywalls.pop();
         if (!el) {
@@ -527,6 +554,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         paywallDemo.detach(el);
         paywalls.detach(el);
         freePaywalls.push(el);
+      } else if (el.dataset.kind === "popup") {
+        popupDemo.detach(el);
+        popups.detach(el);
+        freePopups.push(el);
       } else {
         free.push(el);
       }
@@ -596,7 +627,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     };
 
     // The ticker only runs while the collage is near the screen, and the
-    // photos are fetched on that first approach rather than at page load.
+    // photos and the pop-up's badge renderer are fetched on that first
+    // approach rather than at page load.
     const preloads: HTMLImageElement[] = [];
     let running = false;
     const io = new IntersectionObserver(
@@ -604,6 +636,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         const entry = entries[entries.length - 1];
         if (entry.isIntersecting && !running) {
           if (preloads.length === 0) {
+            popups.preload();
             for (const src of playgroundImages) {
               const img = new Image();
               img.src = src;
@@ -656,15 +689,16 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       // A press on a folder's colour dot, a palette's refresh button, a dock
-      // icon, a cart's buttons or the Celebrate button is a click, not a
-      // drag: capturing the pointer here would send the click to the root
-      // instead.
+      // icon, a cart's buttons, the Celebrate button or a pop-up's buttons is
+      // a click, not a drag: capturing the pointer here would send the click
+      // to the root instead.
       if (
         isFolderControl(e.target) ||
         isPaletteControl(e.target) ||
         isDockControl(e.target) ||
         isCartControl(e.target) ||
-        isConfettiControl(e.target)
+        isConfettiControl(e.target) ||
+        isPopupControl(e.target)
       )
         return;
       dragging = true;
@@ -752,6 +786,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       confetti.destroy();
       paywallDemo.destroy();
       paywalls.destroy();
+      popupDemo.destroy();
+      popups.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -789,6 +825,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeConfetti.length = 0;
       for (const el of freePaywalls) el.remove();
       freePaywalls.length = 0;
+      for (const el of freePopups) el.remove();
+      freePopups.length = 0;
     };
   }, []);
 
