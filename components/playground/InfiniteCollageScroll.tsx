@@ -12,6 +12,7 @@ import { createCartDemo } from "./cart-demo";
 import { createConfettiDemo } from "./confetti-demo";
 import { createPaywallDemo } from "./paywall-demo";
 import { createPopupDemo } from "./popup-demo";
+import { createJournalDemo } from "./journal-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
@@ -36,6 +37,7 @@ import {
 } from "./confetti-tile";
 import { PAYWALL_ARTBOARD, PAYWALL_ASPECT, createPaywallTile, createPaywallTiles } from "./paywall-tile";
 import { POPUP_ARTBOARD, POPUP_ASPECT, createPopupTile, createPopupTiles, isPopupControl } from "./popup-tile";
+import { JOURNAL_ARTBOARD, JOURNAL_ASPECT, createJournalTile, createJournalTiles } from "./journal-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -50,17 +52,19 @@ const onest = Onest({
 
 // The paywall is set in Figma's fonts: Archivo Bold and Lora Italic for its
 // headline and Inter for the rest. Scoped the same way (read in
-// PaywallTile.css), and not preloaded either.
+// PaywallTile.css), and not preloaded either. The journal, from the same
+// app, uses them too, with Archivo Regular and Medium and Lora Regular as
+// well (JournalTile.css).
 const paywallArchivo = Archivo({
   subsets: ["latin"],
-  weight: ["700"],
+  weight: ["400", "500", "700"],
   variable: "--font-pw-archivo",
   preload: false,
 });
 const paywallLora = Lora({
   subsets: ["latin"],
   weight: ["400"],
-  style: ["italic"],
+  style: ["normal", "italic"],
   variable: "--font-pw-lora",
   preload: false,
 });
@@ -120,6 +124,9 @@ const PAYWALL_WIDTH = 1.3;
 // the dock (the card 576 of the page's 680), so its text reads and its
 // buttons stay clickable.
 const POPUP_WIDTH = 1.4;
+// The journal tile is the Figma phone (402 × 874), large like the paywall, so
+// its entries read and its days and voice notes can be tapped.
+const JOURNAL_WIDTH = 1.3;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -127,7 +134,7 @@ const POPUP_WIDTH = 1.4;
 // every tile stays GAP_RATIO of the base width inside its own cell (half the
 // gap on each side), so no two tiles come closer than that: big tiles stray
 // less, and small ones as far as in the reference. A tile too tall for one
-// cell (the paywall) takes the cell below as well.
+// cell (the paywall, the journal) takes the cell below as well.
 const JITTER = 0.3; // the reference's: ±0.3 of the cell from its middle
 const GAP_RATIO = 0.12; // the least space between two tiles, × the base width
 
@@ -188,7 +195,9 @@ function pick(ci: number, cj: number, base: number) {
                             ? PAYWALL_WIDTH
                             : kind === "popup"
                               ? POPUP_WIDTH
-                              : WIDTHS[r(1) % WIDTHS.length];
+                              : kind === "journal"
+                                ? JOURNAL_WIDTH
+                                : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -211,7 +220,9 @@ function pick(ci: number, cj: number, base: number) {
                       ? Math.round(w * PAYWALL_ASPECT)
                       : kind === "popup"
                         ? Math.round(w * POPUP_ASPECT)
-                        : w;
+                        : kind === "journal"
+                          ? Math.round(w * JOURNAL_ASPECT)
+                          : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
@@ -284,8 +295,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
-    // docks, posters, carts, hearts, confetti, paywalls and pop-ups are
-    // pooled apart, since their insides differ.
+    // docks, posters, carts, hearts, confetti, paywalls, pop-ups and
+    // journals are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -301,6 +312,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeConfetti: HTMLDivElement[] = [];
     const freePaywalls: HTMLDivElement[] = [];
     const freePopups: HTMLDivElement[] = [];
+    const freeJournals: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -320,7 +332,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // the envelope rewrites itself (paywall-tile.ts), on a cursor loop too
     // (paywall-demo.ts), and pop-ups spin their badges and light their
     // button under the pointer (popup-tile.ts), on a cursor loop as well
-    // (popup-demo.ts).
+    // (popup-demo.ts). Journals open on today's empty day and go back a
+    // week to a day with entries (journal-tile.ts), on a cursor loop too
+    // (journal-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -340,9 +354,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const paywallDemo = createPaywallDemo(paywalls);
     const popups = createPopupTiles();
     const popupDemo = createPopupDemo(popups);
+    const journals = createJournalTiles();
+    const journalDemo = createJournalDemo(journals);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "journal") {
+        let el = freeJournals.pop();
+        if (!el) {
+          el = createJournalTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--jn-scale:${item.w / JOURNAL_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        journals.attach(el);
+        journalDemo.attach(el);
+        return el;
+      }
       if (tile.kind === "popup") {
         let el = freePopups.pop();
         if (!el) {
@@ -558,6 +586,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         popupDemo.detach(el);
         popups.detach(el);
         freePopups.push(el);
+      } else if (el.dataset.kind === "journal") {
+        journalDemo.detach(el);
+        journals.detach(el);
+        freeJournals.push(el);
       } else {
         free.push(el);
       }
@@ -788,6 +820,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       paywalls.destroy();
       popupDemo.destroy();
       popups.destroy();
+      journalDemo.destroy();
+      journals.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -827,6 +861,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freePaywalls.length = 0;
       for (const el of freePopups) el.remove();
       freePopups.length = 0;
+      for (const el of freeJournals) el.remove();
+      freeJournals.length = 0;
     };
   }, []);
 
