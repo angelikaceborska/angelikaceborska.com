@@ -21,21 +21,19 @@
 
 /* Tiles are created and recycled by the component and moved only by a
    translate3d on their own layer, so the shadow and the rounded clip are
-   drawn once per tile, not per frame. */
+   drawn once per tile, not per frame. Every tile has 24px corners, whatever
+   its size, except the iPhone screens (the paywall and the journal), which
+   keep the phone's. */
 .collage-tile {
   position: absolute;
   top: 0;
   left: 0;
   display: block;
-  border-radius: 0.5rem;
+  border-radius: 24px;
   background: var(--collage-tile);
   overflow: hidden;
   box-shadow: 0 10px 30px -12px var(--collage-shadow);
   will-change: transform;
-}
-
-.collage-tile[data-lg] {
-  border-radius: 1rem;
 }
 
 .collage-tile > img {
