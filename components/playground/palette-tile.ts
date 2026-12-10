@@ -1,7 +1,6 @@
 import { assetUrl } from "@/components/bar-chart/asset";
 import handImg from "./hand.svg";
 import { paletteFromImage } from "./palette-extract";
-import refreshIcon from "./refresh-cw.svg";
 import "./PaletteTile.css";
 
 // The palette generator tile in the Playground collage, from the Figma section
@@ -59,6 +58,10 @@ const dot = (i: number): Box => ({
 const GEN = ".pal-gen";
 let filters = 0;
 
+// Figma's refresh icon (Lucide's refresh-cw), inline so PaletteTile.css can
+// colour it for each theme: black in light, white in dark.
+const REFRESH = `<svg class="pal-icon" width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0.75 7.5C0.75 5.70979 1.46116 3.9929 2.72703 2.72703C3.9929 1.46116 5.70979 0.75 7.5 0.75C9.38704 0.757099 11.1983 1.49342 12.555 2.805L14.25 4.5"/><path d="M14.25 0.75V4.5H10.5M14.25 7.5C14.25 9.29021 13.5388 11.0071 12.273 12.273C11.0071 13.5388 9.29021 14.25 7.5 14.25C5.61296 14.2429 3.80173 13.5066 2.445 12.195L0.75 10.5"/><path d="M4.5 10.5H0.75V14.25"/></svg>`;
+
 const markup = (goo: string) => `
 <img class="pal-img" alt="" draggable="false">
 <img class="pal-img" alt="" draggable="false">
@@ -68,7 +71,7 @@ const markup = (goo: string) => `
       (dx) => `<span class="pal-slot" style="--pal-dx:${dx}px"><span class="pal-swatch"></span></span>`,
     ).join("")}</div>
   </div>
-  <button type="button" tabindex="-1" class="pal-gen" aria-label="New palette"><img class="pal-icon" src="${assetUrl(refreshIcon)}" width="15" height="15" alt="" draggable="false"></button>
+  <button type="button" tabindex="-1" class="pal-gen" aria-label="New palette">${REFRESH}</button>
   <img class="pal-hand" src="${assetUrl(handImg)}" alt="" aria-hidden="true" draggable="false">
   <svg class="pal-defs" aria-hidden="true" focusable="false"><filter id="${goo}" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${GOO_BLUR}"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${GOO_ALPHA}"/></filter></svg>
 </div>`;
@@ -289,7 +292,7 @@ export function createPaletteTiles(images: readonly string[]): PaletteTiles {
       const st = tile && tiles.get(tile);
       if (!button || !tile || !st) return;
       // The icon turns half a turn per click (it looks the same after one).
-      const icon = button.querySelector<HTMLElement>(".pal-icon");
+      const icon = button.querySelector<SVGSVGElement>(".pal-icon");
       if (icon) {
         const turns = Number(icon.dataset.turns ?? 0) + 1;
         icon.dataset.turns = String(turns);

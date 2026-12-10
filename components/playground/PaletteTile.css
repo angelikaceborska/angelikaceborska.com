@@ -9,6 +9,17 @@
    the icon, which fade and turn, keep will-change for good for the same
    reason. */
 
+/* The bar and the button are white in light mode. In dark mode they are
+   black at 80% and the icon is white, as in Figma's dark frames (935:1561,
+   935:1590, 935:1619, 935:1660). The photos and their palettes are the same
+   in both. */
+.collage-palette {
+  --pal-bar: light-dark(#fff, rgb(0 0 0 / 0.8));
+  --pal-ink: light-dark(#000, #fff);
+  /* a swatch before its palette is picked */
+  --pal-blank: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+}
+
 /* The swatches are this photo's colours, so it shows unfiltered, unlike the
    collage's other photos. The photo on top covers the one under it. */
 .collage-palette > .pal-img {
@@ -44,7 +55,7 @@
   width: 150px;
   padding: 6px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--pal-bar);
 }
 
 /* The row the goo filter runs on, transparent so only the swatches fuse. */
@@ -71,7 +82,7 @@
   width: 33px;
   height: 36px;
   border-radius: 10px;
-  background-color: rgb(0 0 0 / 0.06);
+  background-color: var(--pal-blank);
 }
 
 /* Before its first palette, a tile shows blank dots, which grow into the
@@ -99,7 +110,8 @@
   width: 30px;
   height: 48px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--pal-bar);
+  color: var(--pal-ink);
   cursor: pointer;
 }
 
@@ -114,7 +126,7 @@
    pointer the icon greys, as in the recording. */
 .pal-icon {
   display: block;
-  max-width: none;
+  overflow: visible;
   transform: rotate(calc(var(--pal-turn, 0) * 180deg));
   transition:
     transform 250ms cubic-bezier(0.5, 1, 0.89, 1),
