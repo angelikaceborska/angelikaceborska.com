@@ -8,7 +8,7 @@ const CDN =
   "https://byqsupply-components.netlify.app/byq-gems/gems/infinite-collage-scroll-01/assets/medias";
 
 export const playgroundImages: string[] = Array.from(
-  { length: 2 },
+  { length: 1 },
   (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
 );
 
@@ -31,7 +31,8 @@ export const paletteImages: string[] = [
 // fly-to-cart shop list (cart-tile.ts), the heart rate card (heart-tile.ts),
 // the Celebrate button that throws confetti (confetti-tile.ts), the Daily
 // Me Plus paywall (paywall-tile.ts), the "Keep editing with Plus" pop-up
-// (popup-tile.ts) or the Daily Me Journal screen (journal-tile.ts). Each cell
+// (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts) or the UNUM
+// desktop with its quick-action menu (unum-tile.ts). Each cell
 // picks one by hash, so each live tile turns up about as often as any one
 // photo.
 export type PlaygroundTile =
@@ -49,7 +50,8 @@ export type PlaygroundTile =
   | { kind: "confetti" }
   | { kind: "paywall" }
   | { kind: "popup" }
-  | { kind: "journal" };
+  | { kind: "journal" }
+  | { kind: "unum" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
@@ -67,4 +69,5 @@ export const playgroundTiles: PlaygroundTile[] = [
   { kind: "paywall" },
   { kind: "popup" },
   { kind: "journal" },
+  { kind: "unum" },
 ];

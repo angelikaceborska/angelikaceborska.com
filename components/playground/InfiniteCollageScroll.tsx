@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Archivo, Inter, Lora, Onest } from "next/font/google";
+import { Archivo, Inter, Karla, Lora, Onest } from "next/font/google";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
@@ -13,6 +13,7 @@ import { createConfettiDemo } from "./confetti-demo";
 import { createPaywallDemo } from "./paywall-demo";
 import { createPopupDemo } from "./popup-demo";
 import { createJournalDemo } from "./journal-demo";
+import { createUnumDemo } from "./unum-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
@@ -38,6 +39,7 @@ import {
 import { PAYWALL_ARTBOARD, PAYWALL_ASPECT, createPaywallTile, createPaywallTiles } from "./paywall-tile";
 import { POPUP_ARTBOARD, POPUP_ASPECT, createPopupTile, createPopupTiles, isPopupControl } from "./popup-tile";
 import { JOURNAL_ARTBOARD, JOURNAL_ASPECT, createJournalTile, createJournalTiles } from "./journal-tile";
+import { UNUM_ARTBOARD, UNUM_ASPECT, createUnumTile, createUnumTiles, isUnumControl } from "./unum-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -72,6 +74,15 @@ const paywallInter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-pw-inter",
+  preload: false,
+});
+
+// The UNUM desktop is set in Karla, as in Figma (UnumTile.css). Scoped the
+// same way, and not preloaded either.
+const unumKarla = Karla({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-un-karla",
   preload: false,
 });
 
@@ -127,6 +138,9 @@ const POPUP_WIDTH = 1.4;
 // The journal tile is the Figma phone (402 × 874), large like the paywall, so
 // its entries read and its days and voice notes can be tapped.
 const JOURNAL_WIDTH = 1.3;
+// The UNUM desktop tile is square like its Figma frame, as wide as the dock,
+// so the menu's cards read and the plus stays clickable.
+const UNUM_WIDTH = 1.65;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -197,7 +211,9 @@ function pick(ci: number, cj: number, base: number) {
                               ? POPUP_WIDTH
                               : kind === "journal"
                                 ? JOURNAL_WIDTH
-                                : WIDTHS[r(1) % WIDTHS.length];
+                                : kind === "unum"
+                                  ? UNUM_WIDTH
+                                  : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -222,7 +238,9 @@ function pick(ci: number, cj: number, base: number) {
                         ? Math.round(w * POPUP_ASPECT)
                         : kind === "journal"
                           ? Math.round(w * JOURNAL_ASPECT)
-                          : w;
+                          : kind === "unum"
+                            ? Math.round(w * UNUM_ASPECT)
+                            : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
@@ -295,8 +313,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
-    // docks, posters, carts, hearts, confetti, paywalls, pop-ups and
-    // journals are pooled apart, since their insides differ.
+    // docks, posters, carts, hearts, confetti, paywalls, pop-ups, journals
+    // and UNUM desktops are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -313,6 +331,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freePaywalls: HTMLDivElement[] = [];
     const freePopups: HTMLDivElement[] = [];
     const freeJournals: HTMLDivElement[] = [];
+    const freeUnums: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -334,7 +353,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // button under the pointer (popup-tile.ts), on a cursor loop as well
     // (popup-demo.ts). Journals open on today's empty day and go back a
     // week to a day with entries (journal-tile.ts), on a cursor loop too
-    // (journal-demo.ts).
+    // (journal-demo.ts). UNUM desktops open a menu of three cards over a
+    // blurred studio from their plus (unum-tile.ts), on a cursor loop too
+    // (unum-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -356,9 +377,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const popupDemo = createPopupDemo(popups);
     const journals = createJournalTiles();
     const journalDemo = createJournalDemo(journals);
+    const unums = createUnumTiles();
+    const unumDemo = createUnumDemo();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "unum") {
+        let el = freeUnums.pop();
+        if (!el) {
+          el = createUnumTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--un-scale:${item.w / UNUM_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        unums.attach(el);
+        unumDemo.attach(el);
+        return el;
+      }
       if (tile.kind === "journal") {
         let el = freeJournals.pop();
         if (!el) {
@@ -590,6 +625,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         journalDemo.detach(el);
         journals.detach(el);
         freeJournals.push(el);
+      } else if (el.dataset.kind === "unum") {
+        unumDemo.detach(el);
+        unums.detach(el);
+        freeUnums.push(el);
       } else {
         free.push(el);
       }
@@ -721,16 +760,17 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       // A press on a folder's colour dot, a palette's refresh button, a dock
-      // icon, a cart's buttons, the Celebrate button or a pop-up's buttons is
-      // a click, not a drag: capturing the pointer here would send the click
-      // to the root instead.
+      // icon, a cart's buttons, the Celebrate button, a pop-up's buttons or
+      // an UNUM desktop's plus and menu cards is a click, not a drag:
+      // capturing the pointer here would send the click to the root instead.
       if (
         isFolderControl(e.target) ||
         isPaletteControl(e.target) ||
         isDockControl(e.target) ||
         isCartControl(e.target) ||
         isConfettiControl(e.target) ||
-        isPopupControl(e.target)
+        isPopupControl(e.target) ||
+        isUnumControl(e.target)
       )
         return;
       dragging = true;
@@ -822,6 +862,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       popups.destroy();
       journalDemo.destroy();
       journals.destroy();
+      unumDemo.destroy();
+      unums.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -863,6 +905,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freePopups.length = 0;
       for (const el of freeJournals) el.remove();
       freeJournals.length = 0;
+      for (const el of freeUnums) el.remove();
+      freeUnums.length = 0;
     };
   }, []);
 
@@ -873,7 +917,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
       // pan-y, not none: on touch a vertical swipe still scrolls the page,
       // and a drag that starts sideways pans the collage in any direction.
-      className={`collage ${onest.variable} ${paywallArchivo.variable} ${paywallLora.variable} ${paywallInter.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
+      className={`collage ${onest.variable} ${paywallArchivo.variable} ${paywallLora.variable} ${paywallInter.variable} ${unumKarla.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
     >
       {/* stage: tiles are appended here imperatively */}
       <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
