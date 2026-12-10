@@ -6,8 +6,8 @@
 
    Its colours are role tokens (--pu-*) set below with light-dark(), so it
    follows prefers-color-scheme like the rest of the page. The light values
-   are the recording's; dark mode keeps the black button and the glass
-   badges on a dark card, its header a deep blue haze.
+   are the recording's. Dark mode puts the glass badges on a dark card
+   under a deep blue haze, and turns the main button white.
 
    It is set in Inter, as the recording is: the paywall's (--font-pw-inter,
    loaded in InfiniteCollageScroll.tsx, not preloaded).
@@ -27,7 +27,8 @@
   --pu-text: light-dark(#626262, #a1a1a6);
   --pu-line: light-dark(#e1e1e1, rgb(255 255 255 / 0.14));
   --pu-press: light-dark(#f2f2f2, rgb(255 255 255 / 0.06));
-  --pu-cta: light-dark(#111, #0b0b0c);
+  --pu-cta: light-dark(#111, #f5f5f5);
+  --pu-on-cta: light-dark(#fff, #090909);
 }
 
 /* The card paints the pop-up, so the tile is only its frame. Not clipped, so
@@ -187,26 +188,29 @@
   top: 484px;
   height: 52px;
   background: var(--pu-cta);
-  color: #fff;
+  color: var(--pu-on-cta);
 }
 
 /* The colour round the pointer, as the recording has it: a dark navy core,
    then a ring running blue, periwinkle and mauve into a dark plum, and black
-   beyond. --gr (0…1) spreads it, --gx and --gy centre it (popup-tile.ts). */
+   beyond. On dark mode's white button it is the same ring in light: a pale
+   core, pastel blue, periwinkle, lilac and pink, and white beyond, so the
+   dark label stays readable in it. --gr (0…1) spreads it, --gx and --gy
+   centre it (popup-tile.ts). */
 .pu-glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(
     circle calc(var(--gr, 0) * 508px) at var(--gx, 50%) var(--gy, 50%),
-    #111b28 0%,
-    #133961 18%,
-    #1f538b 27%,
-    #3a61a1 36%,
-    #6969b3 45%,
-    #9f71ba 55%,
-    #a5679a 64%,
-    #492e42 80%,
+    light-dark(#111b28, #eef3fb) 0%,
+    light-dark(#133961, #d5e5fa) 18%,
+    light-dark(#1f538b, #bcd5f6) 27%,
+    light-dark(#3a61a1, #a9c0f0) 36%,
+    light-dark(#6969b3, #b0abee) 45%,
+    light-dark(#9f71ba, #cdaae8) 55%,
+    light-dark(#a5679a, #e2b3d6) 64%,
+    light-dark(#492e42, #f1dde9) 80%,
     var(--pu-cta) 100%
   );
   opacity: 0;
