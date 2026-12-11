@@ -437,8 +437,8 @@
   height: 40px;
 }
 
-/* tabler-cloud-upload: its group sits at inset 20.63% 6.25% 12.5% 9.56%. */
-.un-cloud {
+/* The cloud and import icons are a group inset in a 40px box, as in Figma. */
+.un-glyph {
   position: relative;
   display: block;
   width: 40px;
@@ -446,10 +446,20 @@
   overflow: hidden;
 }
 
-.un-cloud img {
+.un-glyph img {
   position: absolute;
+}
+
+/* tabler-cloud-upload: its group sits at inset 20.63% 6.25% 12.5% 9.56%. */
+.un-cloud img {
   top: 6.503px;
   left: 2.073px;
+}
+
+/* lucide-import: its group sits at inset 12.5% 8.33% 20.83% 8.33%. */
+.un-import img {
+  top: 3.251px;
+  left: 1.582px;
 }
 
 .un-card-copy {

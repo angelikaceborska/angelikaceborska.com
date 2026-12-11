@@ -5,9 +5,9 @@ import "./UnumTile.css";
 // The UNUM desktop tile in the Playground collage, from the Figma section
 // "UNUM Desktop" (940:2104): the corner of UNUM's studio, its boards in a
 // grid, where the plus button opens a quick-action menu of three cards (New
-// Board, Upload Asset, Ask Agent) over the studio, blurred and whitened. The
-// closed frame is "Desktop" 940:2185, the open one 937:1467, and 940:2516 is
-// open with New Board under the pointer. The collage creates and recycles
+// Board, Upload Assets, Import Assets) over the studio, blurred and whitened.
+// The closed frame is "Desktop" 940:2185, the open one 937:1467, and 940:2516
+// is open with New Board under the pointer. The collage creates and recycles
 // tiles imperatively, so this builds plain DOM, like folder-tile.ts.
 //
 // It is laid out on Figma's 1131 × 1132 frame at the sizes in Figma and
@@ -118,8 +118,8 @@ const markup = `
     <div class="un-shade un-veil"></div>
     <div class="un-menu">
       ${card(img("boards.svg", ""), "New", "Board")}
-      ${card(`<span class="un-cloud">${img("cloud.svg", "")}</span>`, "Upload", "Asset")}
-      ${card(img("sparkles.svg", ""), "Ask", "Agent")}
+      ${card(`<span class="un-glyph un-cloud">${img("cloud.svg", "")}</span>`, "Upload", "Assets")}
+      ${card(`<span class="un-glyph un-import">${img("import.svg", "")}</span>`, "Import", "Assets")}
     </div>
     <button type="button" tabindex="-1" class="un-plus" aria-expanded="false" aria-label="Quick actions">
       <span class="un-plus-icon">${img("plus.svg", "")}</span>
