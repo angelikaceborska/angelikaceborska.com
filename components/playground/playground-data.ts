@@ -2,7 +2,7 @@
 // live tile below has taken the place of one, so the collage keeps 16 tiles
 // in all and no photos are left. To add photos of your own, put them in
 // public/playground/ and list them here as "/playground/…". Any number works:
-// each cell of the collage picks one by hash.
+// each cell of the collage picks one by hash, never the same as a neighbour.
 export const playgroundImages: string[] = [];
 
 // The palette generator tile's photos (palette-tile.ts), from the Figma
@@ -27,8 +27,9 @@ export const paletteImages: string[] = [
 // (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts), the UNUM
 // desktop with its quick-action menu (unum-tile.ts) or the "Hover on o's"
 // letter reveal (letters-tile.ts). Each cell
-// picks one by hash, so each live tile turns up about as often as any one
-// photo.
+// picks one by hash, never the same as a neighbour's (InfiniteCollageScroll,
+// tileAt), so each live tile turns up about as often as any one photo; the
+// paywall and the journal, which take two cells, a little less often.
 export type PlaygroundTile =
   | { kind: "image"; src: string }
   | { kind: "folder" }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Archivo, Inter, Karla, Lora, Onest } from "next/font/google";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
+import type { PlaygroundTile } from "./playground-data";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
 import { createPaletteDemo } from "./palette-demo";
@@ -96,6 +97,12 @@ const BASE_MAX = 260; // maximum base tile width (px)
 const BASE_VP_RATIO = 0.24; // base = min(vw,vh) × this
 const INIT_X = 2444; // opening pan X (fills frame evenly)
 const INIT_Y = 47; // opening pan Y
+// Angelika's, not the reference's: tiles (and the cells and gaps with them)
+// are this much larger than the reference's base. Only the viewport ratio and
+// the maximum grow, so on a phone, where the base is already at BASE_MIN and a
+// wide tile spans most of the frame, nothing changes. The opening pan grows
+// with the base, so the collage opens on the same tiles as before.
+const TILE_SCALE = 1.15;
 const WIDTHS = [0.68, 0.9, 1.0, 1.0, 1.3, 1.65];
 const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
 // The folder tile is square like its Figma frame, and large enough that its
@@ -178,77 +185,93 @@ interface TileItem {
   variant: number; // which photo a palette tile starts on
 }
 
+// Each live tile's width (× the base width) and shape (height ÷ width).
+// Photos draw theirs from WIDTHS and ASPECTS by the cell's hash.
+const SHAPES: Record<Exclude<PlaygroundTile["kind"], "image">, { w: number; aspect: number }> = {
+  folder: { w: FOLDER_WIDTH, aspect: 1 },
+  logo: { w: LOGO_WIDTH, aspect: 1 },
+  camerall: { w: CAMERALL_WIDTH, aspect: 1 },
+  plush: { w: PLUSH_WIDTH, aspect: 1 },
+  palette: { w: PALETTE_WIDTH, aspect: PALETTE_ASPECT },
+  lanyard: { w: LANYARD_WIDTH, aspect: LANYARD_ASPECT },
+  dock: { w: DOCK_WIDTH, aspect: DOCK_ASPECT },
+  poster: { w: POSTER_WIDTH, aspect: POSTER_ASPECT },
+  cart: { w: CART_WIDTH, aspect: CART_ASPECT },
+  heart: { w: HEART_WIDTH, aspect: HEART_ASPECT },
+  confetti: { w: CONFETTI_WIDTH, aspect: CONFETTI_ASPECT },
+  paywall: { w: PAYWALL_WIDTH, aspect: PAYWALL_ASPECT },
+  popup: { w: POPUP_WIDTH, aspect: POPUP_ASPECT },
+  journal: { w: JOURNAL_WIDTH, aspect: JOURNAL_ASPECT },
+  unum: { w: UNUM_WIDTH, aspect: UNUM_ASPECT },
+  letters: { w: LETTERS_WIDTH, aspect: LETTERS_ASPECT },
+};
+
+// Whether each tile can be too tall for one cell, so that it reaches into the
+// cell below: the paywall and the journal always are, and a photo can be.
+const MAY_BE_TALL = TILES.map((t) => {
+  const most =
+    t.kind === "image" ? Math.max(...WIDTHS) * Math.max(...ASPECTS) : SHAPES[t.kind].w * SHAPES[t.kind].aspect;
+  return most > CELL_RATIO - GAP_RATIO;
+});
+
+// ─── no two alike side by side ───────────────────────────────────────────────
+// A cell shows its hash's first choice of tile, unless a neighbour already
+// shows that one; then it takes its next choice, and so on. "Already" follows
+// a fixed order over the cells, by class (ci mod 2, cj mod 3): a cell looks
+// only at neighbours of an earlier class, which have decided before it, so
+// every lookup ends within six classes, wherever the collage is. Neighbours
+// are the eight cells round a cell. A tile that can be tall reaches into the
+// cell below, so for it the cells two rows up and down count too; the classes
+// keep every cell within a column and two rows of another apart.
+const mod = (a: number, n: number) => ((a % n) + n) % n;
+const tileCache = new Map<number, number>();
+
+function tileAt(ci: number, cj: number): number {
+  const key = ci * 0x200000 + cj;
+  const hit = tileCache.get(key);
+  if (hit !== undefined) return hit;
+  if (tileCache.size > 50000) tileCache.clear();
+
+  const N = TILES.length;
+  const seed = hash2(ci, cj);
+  const cls = mod(ci, 2) + 2 * mod(cj, 3);
+  const taken = new Set<number>();
+  for (let dj = -2; dj <= 2; dj++) {
+    for (let di = -1; di <= 1; di++) {
+      if (di === 0 && dj === 0) continue;
+      const ni = ci + di;
+      const nj = cj + dj;
+      if (mod(ni, 2) + 2 * mod(nj, 3) >= cls) continue;
+      const t = tileAt(ni, nj);
+      if (Math.abs(dj) <= 1 || MAY_BE_TALL[t]) taken.add(t);
+    }
+  }
+
+  // The first choice is the one the reference's hash gave; the rest follow in
+  // an order of the cell's own. With too few tiles to go round, the first.
+  const first = hash2(seed, 5) % N;
+  let tile = first;
+  if (taken.has(first)) {
+    const rest = Array.from({ length: N }, (_, k) => k)
+      .filter((k) => k !== first && !taken.has(k))
+      .sort((a, b) => hash2(seed, 100 + a) - hash2(seed, 100 + b));
+    if (rest.length > 0) tile = rest[0];
+  }
+  tileCache.set(key, tile);
+  return tile;
+}
+
 // What a cell picks, before it is placed.
 function pick(ci: number, cj: number, base: number) {
-  const N = TILES.length;
   const seed = hash2(ci, cj);
   const r = (salt: number) => hash2(seed, salt);
   if (r(0) % 100 < 6) return null;
-  const tile = r(5) % N;
-  const kind = TILES[tile].kind;
-  const wMul =
-    kind === "folder"
-      ? FOLDER_WIDTH
-      : kind === "logo"
-        ? LOGO_WIDTH
-        : kind === "camerall"
-          ? CAMERALL_WIDTH
-          : kind === "plush"
-            ? PLUSH_WIDTH
-            : kind === "palette"
-              ? PALETTE_WIDTH
-              : kind === "lanyard"
-                ? LANYARD_WIDTH
-                : kind === "dock"
-                  ? DOCK_WIDTH
-                  : kind === "poster"
-                    ? POSTER_WIDTH
-                    : kind === "cart"
-                      ? CART_WIDTH
-                      : kind === "heart"
-                        ? HEART_WIDTH
-                        : kind === "confetti"
-                          ? CONFETTI_WIDTH
-                          : kind === "paywall"
-                            ? PAYWALL_WIDTH
-                            : kind === "popup"
-                              ? POPUP_WIDTH
-                              : kind === "journal"
-                                ? JOURNAL_WIDTH
-                                : kind === "unum"
-                                  ? UNUM_WIDTH
-                                  : kind === "letters"
-                                    ? LETTERS_WIDTH
-                                    : WIDTHS[r(1) % WIDTHS.length];
+  const tile = tileAt(ci, cj);
+  const t = TILES[tile];
+  const shape = t.kind === "image" ? null : SHAPES[t.kind];
+  const wMul = shape ? shape.w : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
-  const h =
-    kind === "image"
-      ? Math.round(w * ASPECTS[r(2) % ASPECTS.length])
-      : kind === "palette"
-        ? Math.round(w * PALETTE_ASPECT)
-        : kind === "lanyard"
-          ? Math.round(w * LANYARD_ASPECT)
-          : kind === "dock"
-            ? Math.round(w * DOCK_ASPECT)
-            : kind === "poster"
-              ? Math.round(w * POSTER_ASPECT)
-              : kind === "cart"
-                ? Math.round(w * CART_ASPECT)
-                : kind === "heart"
-                  ? Math.round(w * HEART_ASPECT)
-                  : kind === "confetti"
-                    ? Math.round(w * CONFETTI_ASPECT)
-                    : kind === "paywall"
-                      ? Math.round(w * PAYWALL_ASPECT)
-                      : kind === "popup"
-                        ? Math.round(w * POPUP_ASPECT)
-                        : kind === "journal"
-                          ? Math.round(w * JOURNAL_ASPECT)
-                          : kind === "unum"
-                            ? Math.round(w * UNUM_ASPECT)
-                            : kind === "letters"
-                              ? Math.round(w * LETTERS_ASPECT)
-                              : w;
+  const h = Math.round(w * (shape ? shape.aspect : ASPECTS[r(2) % ASPECTS.length]));
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
@@ -310,11 +333,16 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     let base = 0;
     let CELL = 0;
     let GAP = 0;
+    // The base against the reference's, for the opening pan.
+    let zoom = 1;
 
     function measure() {
       const vw = root!.clientWidth;
       const vh = root!.clientHeight;
-      base = Math.round(Math.max(BASE_MIN, Math.min(BASE_MAX, Math.min(vw, vh) * BASE_VP_RATIO)));
+      const fit = Math.min(vw, vh) * BASE_VP_RATIO;
+      const reference = Math.max(BASE_MIN, Math.min(BASE_MAX, fit));
+      base = Math.round(Math.max(BASE_MIN, Math.min(BASE_MAX * TILE_SCALE, fit * TILE_SCALE)));
+      zoom = base / reference;
       CELL = Math.round(base * CELL_RATIO);
       GAP = Math.round(base * GAP_RATIO);
     }
@@ -863,6 +891,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── boot ──────────────────────────────────────────────────────────────
     measure();
+    tgtX = curX = INIT_X * zoom;
+    tgtY = curY = INIT_Y * zoom;
 
     return () => {
       gsap.ticker.remove(tick);
