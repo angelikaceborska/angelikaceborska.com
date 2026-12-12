@@ -1,0 +1,93 @@
+/* The letter reveal tile (letters-tile.ts). The word is laid out at the
+   reference's own sizes at a desktop width, where its clamps are at their
+   largest (104px type, 120px photos), on a 720 × 400 artboard and scaled to
+   the tile by --lhr-scale. The word, 589px wide in PP Mori, sits in the
+   middle; an open "o" pushes the letters about 29px further out each way.
+
+   The reference is a dark page; here its colours are the site's tokens, so
+   it follows prefers-color-scheme: the page is the surface and the word the
+   main colour. Its display face is swapped for PP Mori.
+
+   The letters slide and the photos pop and turn by transform, so they keep
+   will-change: otherwise Safari moves each onto a layer for the animation
+   and flattens it back after, which inside the scaled, rounded tile redraws
+   much of it (the bar chart's layer-churn stall). A photo is made on hover
+   and removed once it has closed, so it has its layer for the whole of its
+   short life. */
+
+.collage-tile.collage-letters {
+  background: var(--color-surface);
+  color: var(--color-main);
+}
+
+.lhr-board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 720px;
+  height: 400px;
+  transform: scale(var(--lhr-scale, 1));
+  transform-origin: 0 0;
+  contain: layout;
+}
+
+/* Positioned, so the letters' offsets (letters-tile.ts, oAt) are taken from
+   the word and the word's from the board. */
+.lhr-letters-container {
+  position: relative;
+  display: flex;
+  white-space: nowrap;
+  font-size: 104px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.lhr-letters-container .lhr-letter {
+  position: relative;
+  transition: color 0.3s ease;
+  will-change: transform;
+}
+
+.lhr-letter--o {
+  cursor: pointer;
+}
+
+.lhr-letter--o:has(.lhr-popup) {
+  color: transparent;
+}
+
+/* max-width: none, or Preflight's max-width: 100% would hold the photo to
+   the width of its letter. Its shadow is in em of the 104px type, as in the
+   reference. */
+.lhr-popup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 120px;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.35);
+  will-change: transform, opacity;
+}
+
+.lhr-pool {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lhr-letters-container .lhr-letter {
+    transition-duration: 0.001ms;
+  }
+}

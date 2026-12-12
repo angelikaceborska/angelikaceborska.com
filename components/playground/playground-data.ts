@@ -1,16 +1,9 @@
-// Placeholder photos from the collage's reference build, hot-linked from its
-// CDN. The reference had 16; each live tile below has taken the place of one,
-// so the collage keeps 16 tiles in all. Swap the rest for playground shots or
-// tiles of your own (put photos in public/playground/ and list them here as
-// "/playground/…"). Any number works: each cell of the collage picks one by
-// hash.
-const CDN =
-  "https://byqsupply-components.netlify.app/byq-gems/gems/infinite-collage-scroll-01/assets/medias";
-
-export const playgroundImages: string[] = Array.from(
-  { length: 1 },
-  (_, i) => `${CDN}/${String(i + 1).padStart(2, "0")}.webp`,
-);
+// Photos for the collage. The reference build had 16 placeholder photos; each
+// live tile below has taken the place of one, so the collage keeps 16 tiles
+// in all and no photos are left. To add photos of your own, put them in
+// public/playground/ and list them here as "/playground/…". Any number works:
+// each cell of the collage picks one by hash.
+export const playgroundImages: string[] = [];
 
 // The palette generator tile's photos (palette-tile.ts), from the Figma
 // section "Palette" (912:47), cropped to the tile's 260 × 307 shape. Its
@@ -31,8 +24,9 @@ export const paletteImages: string[] = [
 // fly-to-cart shop list (cart-tile.ts), the heart rate card (heart-tile.ts),
 // the Celebrate button that throws confetti (confetti-tile.ts), the Daily
 // Me Plus paywall (paywall-tile.ts), the "Keep editing with Plus" pop-up
-// (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts) or the UNUM
-// desktop with its quick-action menu (unum-tile.ts). Each cell
+// (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts), the UNUM
+// desktop with its quick-action menu (unum-tile.ts) or the "Hover on o's"
+// letter reveal (letters-tile.ts). Each cell
 // picks one by hash, so each live tile turns up about as often as any one
 // photo.
 export type PlaygroundTile =
@@ -51,7 +45,8 @@ export type PlaygroundTile =
   | { kind: "paywall" }
   | { kind: "popup" }
   | { kind: "journal" }
-  | { kind: "unum" };
+  | { kind: "unum" }
+  | { kind: "letters" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
@@ -70,4 +65,5 @@ export const playgroundTiles: PlaygroundTile[] = [
   { kind: "popup" },
   { kind: "journal" },
   { kind: "unum" },
+  { kind: "letters" },
 ];

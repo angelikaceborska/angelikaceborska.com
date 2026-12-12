@@ -40,6 +40,7 @@ import { PAYWALL_ARTBOARD, PAYWALL_ASPECT, createPaywallTile, createPaywallTiles
 import { POPUP_ARTBOARD, POPUP_ASPECT, createPopupTile, createPopupTiles, isPopupControl } from "./popup-tile";
 import { JOURNAL_ARTBOARD, JOURNAL_ASPECT, createJournalTile, createJournalTiles } from "./journal-tile";
 import { UNUM_ARTBOARD, UNUM_ASPECT, createUnumTile, createUnumTiles, isUnumControl } from "./unum-tile";
+import { LETTERS_ARTBOARD, LETTERS_ASPECT, createLettersTile, createLettersTiles } from "./letters-tile";
 import "./InfiniteCollageScroll.css";
 
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
@@ -141,6 +142,9 @@ const JOURNAL_WIDTH = 1.3;
 // The UNUM desktop tile is square like its Figma frame, as wide as the dock,
 // so the menu's cards read and the plus stays clickable.
 const UNUM_WIDTH = 1.65;
+// The letter reveal tile is as wide as the dock, so its word is large enough
+// to point at one "o" at a time.
+const LETTERS_WIDTH = 1.65;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -213,7 +217,9 @@ function pick(ci: number, cj: number, base: number) {
                                 ? JOURNAL_WIDTH
                                 : kind === "unum"
                                   ? UNUM_WIDTH
-                                  : WIDTHS[r(1) % WIDTHS.length];
+                                  : kind === "letters"
+                                    ? LETTERS_WIDTH
+                                    : WIDTHS[r(1) % WIDTHS.length];
   const w = Math.round(base * wMul);
   const h =
     kind === "image"
@@ -240,7 +246,9 @@ function pick(ci: number, cj: number, base: number) {
                           ? Math.round(w * JOURNAL_ASPECT)
                           : kind === "unum"
                             ? Math.round(w * UNUM_ASPECT)
-                            : w;
+                            : kind === "letters"
+                              ? Math.round(w * LETTERS_ASPECT)
+                              : w;
   const jx = (r(3) % 1000) / 1000 - 0.5;
   const jy = (r(4) % 1000) / 1000 - 0.5;
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
@@ -313,8 +321,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
-    // docks, posters, carts, hearts, confetti, paywalls, pop-ups, journals
-    // and UNUM desktops are pooled apart, since their insides differ.
+    // docks, posters, carts, hearts, confetti, paywalls, pop-ups, journals,
+    // UNUM desktops and letter reveals are pooled apart, since their insides
+    // differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -332,6 +341,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freePopups: HTMLDivElement[] = [];
     const freeJournals: HTMLDivElement[] = [];
     const freeUnums: HTMLDivElement[] = [];
+    const freeLetters: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -355,7 +365,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // week to a day with entries (journal-tile.ts), on a cursor loop too
     // (journal-demo.ts). UNUM desktops open a menu of three cards over a
     // blurred studio from their plus (unum-tile.ts), on a cursor loop too
-    // (unum-demo.ts).
+    // (unum-demo.ts). Letter reveals pop a photo up out of the "o" under the
+    // pointer as the letters around it move apart (letters-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -379,9 +390,21 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const journalDemo = createJournalDemo(journals);
     const unums = createUnumTiles();
     const unumDemo = createUnumDemo();
+    const letters = createLettersTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "letters") {
+        let el = freeLetters.pop();
+        if (!el) {
+          el = createLettersTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--lhr-scale:${item.w / LETTERS_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        letters.attach(el);
+        return el;
+      }
       if (tile.kind === "unum") {
         let el = freeUnums.pop();
         if (!el) {
@@ -629,6 +652,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         unumDemo.detach(el);
         unums.detach(el);
         freeUnums.push(el);
+      } else if (el.dataset.kind === "letters") {
+        letters.detach(el);
+        freeLetters.push(el);
       } else {
         free.push(el);
       }
@@ -864,6 +890,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       journals.destroy();
       unumDemo.destroy();
       unums.destroy();
+      letters.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -907,6 +934,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeJournals.length = 0;
       for (const el of freeUnums) el.remove();
       freeUnums.length = 0;
+      for (const el of freeLetters) el.remove();
+      freeLetters.length = 0;
     };
   }, []);
 
