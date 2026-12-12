@@ -30,19 +30,20 @@ const RANGE = 150; // px of influence either side of the pointer
 const EASE = 0.24; // lerp toward the target scale, per frame
 const FOCUS_SCALE = 1.45;
 
-// The reference's icons, hot-linked from its CDN like the collage's
-// placeholder photos.
-const CDN = "https://byqsupply-components.netlify.app/byq-gems/gems/macos-dock-01/assets/medias";
+// The reference's icons, copied from its CDN into public/playground/dock/icons/
+// as WebP at their own 256px (the most an icon shows is about 57 CSS px, at
+// the widest tile and full magnification).
+const ICONS = "/playground/dock/icons";
 const APPS = [
-  { name: "Safari", src: `${CDN}/safari.png`, dot: true },
-  { name: "Mail", src: `${CDN}/mail.png`, dot: true },
-  { name: "Messages", src: `${CDN}/messages.png`, dot: true },
-  { name: "Notes", src: `${CDN}/notes.png`, dot: true },
-  { name: "Photos", src: `${CDN}/photos.png`, dot: false },
-  { name: "Calculator", src: `${CDN}/calculator.png`, dot: false },
-  { name: "Settings", src: `${CDN}/settings.png`, dot: false },
+  { name: "Safari", src: `${ICONS}/safari.webp`, dot: true },
+  { name: "Mail", src: `${ICONS}/mail.webp`, dot: true },
+  { name: "Messages", src: `${ICONS}/messages.webp`, dot: true },
+  { name: "Notes", src: `${ICONS}/notes.webp`, dot: true },
+  { name: "Photos", src: `${ICONS}/photos.webp`, dot: false },
+  { name: "Calculator", src: `${ICONS}/calculator.webp`, dot: false },
+  { name: "Settings", src: `${ICONS}/settings.webp`, dot: false },
 ];
-const TRASH = { name: "Trash", src: `${CDN}/trash.png`, dot: false };
+const TRASH = { name: "Trash", src: `${ICONS}/trash.webp`, dot: false };
 
 const ITEM = ".dk-item";
 const BOUNCE = "dk-bounce";
