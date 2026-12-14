@@ -1,21 +1,28 @@
 import gsap from "gsap";
+import { assetUrl } from "@/components/bar-chart/asset";
+import cursorImg from "@/components/bar-chart/icons/cursor.svg";
 import "./LettersTile.css";
 
-// The letter reveal tile in the Playground collage: the words "Hover on o's"
-// set large. A pointer on any "o" pops a portrait photo up out of it (the
-// letter goes clear underneath) as the letters around it slide apart to make
-// room, and close up again when the pointer leaves. The collage creates and
-// recycles tiles imperatively, so this builds plain DOM, like cart-tile.ts.
+// The letter reveal tile in the Playground collage: the words "Joys outside
+// work" set large (the reference's were "Hover on o's"). A pointer on any "o"
+// pops a photo up out of it (the letter goes clear underneath) as the letters
+// around it slide apart to make room, and close up again when the pointer
+// leaves. The collage creates and recycles tiles imperatively, so this builds
+// plain DOM, like cart-tile.ts. It plays a looping demo (letters-demo.ts), in
+// which the hero's arrow hovers the "o"s in turn.
 //
 // The motion is the reference's (a "letter hover reveal" gem), with every
 // value as it was: settleLetterPositions, openPhoto and closePhoto are its
 // GSAP tweens, eases and durations, and the photos take turns in order.
 //
-// The word is laid out at the reference's own sizes at a desktop width, where
-// its clamps reach their largest (6.5rem type, 7.5rem photos, rem at 16px), on
-// a LETTERS_ARTBOARD-wide artboard, and scaled to the tile by --lhr-scale. The
-// photo and letter widths are measured on screen and divided by that scale,
-// so the letters move apart by artboard px.
+// The words are laid out at the reference's own sizes at a desktop width,
+// where its clamps reach their largest (6.5rem type, 7.5rem photos, rem at
+// 16px), on a LETTERS_ARTBOARD-wide artboard, and scaled to the tile by
+// --lhr-scale. "Joys outside work" is 861px wide there; with one photo open
+// it is 919px, and the artboard leaves about 40px each side, the margin the
+// reference's 720px artboard left its own word. The photo and letter widths
+// are measured on screen and divided by that scale, so the letters move apart
+// by artboard px.
 //
 // Two things differ from the reference, which felt clunky here. An "o" there
 // is hovered only over its own letter, 62 × 104 px against a 120 × 150 photo,
@@ -25,8 +32,8 @@ import "./LettersTile.css";
 // round its letter, the room the letters make for it), and a closing one
 // springs back open on the reference's open tween.
 
-export const LETTERS_ARTBOARD = 720;
-export const LETTERS_ASPECT = 400 / 720;
+export const LETTERS_ARTBOARD = 1000;
+export const LETTERS_ASPECT = 400 / 1000;
 
 // The photo's size on the artboard (LettersTile.css), for its slot.
 const PHOTO_W = 120;
@@ -53,20 +60,8 @@ const PHOTO_SRCS = [
 
 const firstPhoto = () => Math.floor(Math.random() * PHOTO_SRCS.length);
 
-const LETTERS = [
-  { char: "H", isO: false },
-  { char: "o", isO: true },
-  { char: "v", isO: false },
-  { char: "e", isO: false },
-  { char: "r", isO: false },
-  { char: " ", isO: false },
-  { char: "o", isO: true },
-  { char: "n", isO: false },
-  { char: " ", isO: false },
-  { char: "o", isO: true },
-  { char: "'", isO: false },
-  { char: "s", isO: false },
-];
+const WORDS = "Joys outside work";
+const LETTERS = [...WORDS].map((char) => ({ char: char === " " ? "\u00a0" : char, isO: char === "o" }));
 
 // The collage's stage is hidden from assistive tech (the collage is one
 // image), so the reference's screen-reader line is left out. Its hidden pool
@@ -79,6 +74,7 @@ const markup = `
   <div class="lhr-pool" aria-hidden="true">${PHOTO_SRCS.map(
     (src) => `<img src="${src}" alt="" decoding="async">`,
   ).join("")}</div>
+  <img class="lhr-cursor" src="${assetUrl(cursorImg)}" alt="" aria-hidden="true" draggable="false">
 </div>`;
 
 // A tile for the collage's pool. The collage sets its size and --lhr-scale.
@@ -90,10 +86,15 @@ export function createLettersTile(): HTMLDivElement {
   return el;
 }
 
+type Point = { x: number; y: number };
+
 export interface LettersTiles {
   attach(tile: HTMLElement): void;
   detach(tile: HTMLElement): void;
   destroy(): void;
+  // The demo's pointer (letters-demo.ts), in artboard px, or null once it has
+  // gone. It hovers the "o"s as a visitor's mouse does.
+  demo(tile: HTMLElement, at: Point | null): void;
 }
 
 interface TileState {
@@ -105,10 +106,12 @@ interface TileState {
   // Each "o"'s overflow while its photo is open, kept for a reopen.
   openOverflow: number[];
   nextPhoto: number;
-  // The "o" under the pointer, and where the pointer last was.
+  // The "o" under the pointer, and where the pointer last was: a visitor's in
+  // client px, or the demo's in artboard px (which moves with the tile).
   hovered: HTMLSpanElement | null;
   pointerX: number;
   pointerY: number;
+  demo: Point | null;
   frame: number;
   off: () => void;
 }
@@ -268,7 +271,7 @@ export function createLettersTiles(): LettersTiles {
   const watch = (st: TileState) => {
     st.frame = 0;
     if (!st.hovered) return;
-    const p = local(st, st.pointerX, st.pointerY);
+    const p = st.demo ?? local(st, st.pointerX, st.pointerY);
     if (oAt(st, p.x, p.y) !== st.hovered) {
       hover(st, null);
       return;
@@ -309,11 +312,15 @@ export function createLettersTiles(): LettersTiles {
         hovered: null,
         pointerX: 0,
         pointerY: 0,
+        demo: null,
         frame: 0,
         off: () => {},
       };
+      // A visitor's mouse takes over from the demo at once (and the demo then
+      // stops, demo-loop.ts): this runs first, on the board inside the tile.
       const onMove = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
+        st.demo = null;
         st.pointerX = e.clientX;
         st.pointerY = e.clientY;
         const p = local(st, e.clientX, e.clientY);
@@ -333,6 +340,18 @@ export function createLettersTiles(): LettersTiles {
     detach,
     destroy() {
       for (const tile of [...tiles.keys()]) detach(tile);
+    },
+    demo(tile, at) {
+      const st = tiles.get(tile);
+      if (!st) return;
+      if (at === null) {
+        if (st.demo === null) return;
+        st.demo = null;
+        hover(st, null);
+        return;
+      }
+      st.demo = { x: at.x, y: at.y };
+      hover(st, oAt(st, at.x, at.y));
     },
   };
 }

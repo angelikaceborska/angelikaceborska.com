@@ -25,8 +25,8 @@ export const paletteImages: string[] = [
 // the Celebrate button that throws confetti (confetti-tile.ts), the Daily
 // Me Plus paywall (paywall-tile.ts), the "Keep editing with Plus" pop-up
 // (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts), the UNUM
-// desktop with its quick-action menu (unum-tile.ts) or the "Hover on o's"
-// letter reveal (letters-tile.ts). Each cell
+// desktop with its quick-action menu (unum-tile.ts) or the "Joys outside
+// work" letter reveal (letters-tile.ts). Each cell
 // picks one by hash, never the same as a neighbour's (InfiniteCollageScroll,
 // tileAt), so each live tile turns up about as often as any one photo; the
 // paywall and the journal, which take two cells, a little less often.

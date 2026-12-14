@@ -1,8 +1,9 @@
-/* The letter reveal tile (letters-tile.ts). The word is laid out at the
+/* The letter reveal tile (letters-tile.ts). The words are laid out at the
    reference's own sizes at a desktop width, where its clamps are at their
-   largest (104px type, 120px photos), on a 720 × 400 artboard and scaled to
-   the tile by --lhr-scale. The word, 589px wide in PP Mori, sits in the
-   middle; an open "o" pushes the letters about 29px further out each way.
+   largest (104px type, 120px photos), on a 1000 × 400 artboard and scaled to
+   the tile by --lhr-scale. "Joys outside work", 861px wide in PP Mori, sits
+   in the middle; an open "o" pushes the letters about 29px further out each
+   way.
 
    The reference is a dark page; here its colours are the site's tokens, so
    it follows prefers-color-scheme: the page is the surface and the word the
@@ -26,7 +27,7 @@
   left: 0;
   display: grid;
   place-items: center;
-  width: 720px;
+  width: 1000px;
   height: 400px;
   transform: scale(var(--lhr-scale, 1));
   transform-origin: 0 0;
@@ -76,6 +77,32 @@
   pointer-events: none;
   box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.35);
   will-change: transform, opacity;
+}
+
+/* The demo's arrow (letters-demo.ts), the hero's (bar-chart/icons/cursor.svg)
+   as large on screen as the dock's: 23.18 × 36.45 on the dock's 680px artboard
+   at 1.65 of the base width is 29.6 × 46.5 on this 1000px one at 1.9. Its tip
+   is the SVG's top-left corner, so the translate written by the script lands
+   the tip on the target. It sits above the photos, as a pointer does, and
+   stays on its own layer for good, like the hero's. */
+.lhr-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  width: 29.6px;
+  height: 46.5px;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: translate;
+  transition: opacity 200ms ease-out;
+}
+
+.lhr-cursor[data-visible] {
+  opacity: 1;
 }
 
 .lhr-pool {

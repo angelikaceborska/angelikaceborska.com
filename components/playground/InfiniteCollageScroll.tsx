@@ -15,6 +15,7 @@ import { createPaywallDemo } from "./paywall-demo";
 import { createPopupDemo } from "./popup-demo";
 import { createJournalDemo } from "./journal-demo";
 import { createUnumDemo } from "./unum-demo";
+import { createLettersDemo } from "./letters-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
@@ -149,9 +150,10 @@ const JOURNAL_WIDTH = 1.3;
 // The UNUM desktop tile is square like its Figma frame, as wide as the dock,
 // so the menu's cards read and the plus stays clickable.
 const UNUM_WIDTH = 1.65;
-// The letter reveal tile is as wide as the dock, so its word is large enough
-// to point at one "o" at a time.
-const LETTERS_WIDTH = 1.65;
+// The letter reveal tile is wider than the dock, the widest of all, so
+// "Joys outside work" is large enough to point at one "o" at a time. It still
+// fits its cell with the gap (CELL_RATIO − GAP_RATIO, 1.98).
+const LETTERS_WIDTH = 1.9;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -394,7 +396,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // (journal-demo.ts). UNUM desktops open a menu of three cards over a
     // blurred studio from their plus (unum-tile.ts), on a cursor loop too
     // (unum-demo.ts). Letter reveals pop a photo up out of the "o" under the
-    // pointer as the letters around it move apart (letters-tile.ts).
+    // pointer as the letters around it move apart (letters-tile.ts), on a
+    // cursor loop too (letters-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -419,6 +422,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const unums = createUnumTiles();
     const unumDemo = createUnumDemo();
     const letters = createLettersTiles();
+    const lettersDemo = createLettersDemo(letters);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
@@ -431,6 +435,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         el.style.cssText = `width:${item.w}px;height:${item.h}px;--lhr-scale:${item.w / LETTERS_ARTBOARD}`;
         el.toggleAttribute("data-lg", item.lg);
         letters.attach(el);
+        lettersDemo.attach(el);
         return el;
       }
       if (tile.kind === "unum") {
@@ -681,6 +686,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         unums.detach(el);
         freeUnums.push(el);
       } else if (el.dataset.kind === "letters") {
+        lettersDemo.detach(el);
         letters.detach(el);
         freeLetters.push(el);
       } else {
@@ -920,6 +926,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       journals.destroy();
       unumDemo.destroy();
       unums.destroy();
+      lettersDemo.destroy();
       letters.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
