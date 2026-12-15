@@ -5,24 +5,24 @@
   --font-sans: var(--font-ppmori);
 }
 
-/* Liquid Glass, as the dock's labels in the Playground are (DockTile.css): a
+/* Liquid Glass, after the dock's labels in the Playground (DockTile.css): a
    surface that blurs, saturates and brightens what is behind it, with a
    hairline edge and light catching the top-left and bottom-right of its rim.
-   The nav and the Playground's Explore and close buttons are made of it. Its
-   blur is heavier than the labels', since busy photos pass behind it.
+   The nav and the Playground's Explore and close buttons are made of it.
 
-   --glass-fill, --glass-blur and --glass-shadow tune it where it sits: the
-   nav frosts more, since the page's headlines pass behind its labels, and
-   casts no shadow on the white page; the Playground's buttons thicken under
-   a mouse. */
+   It is frosted for the nav: the page's headline passes behind its labels,
+   and at the dock labels' 8px blur and 35% fill they competed with it. In
+   light mode it casts no shadow, which on the white page showed as a grey
+   glow under the nav. --glass-fill tunes it where it sits: the Playground's
+   buttons thicken under a mouse. */
 @utility glass {
   color: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.92));
-  background: var(--glass-fill, light-dark(rgb(255 255 255 / 0.35), rgb(30 30 34 / 0.42)));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 8px)) saturate(1.8) brightness(1.06);
-  backdrop-filter: blur(var(--glass-blur, 8px)) saturate(1.8) brightness(1.06);
+  background: var(--glass-fill, light-dark(rgb(255 255 255 / 0.6), rgb(30 30 34 / 0.6)));
+  -webkit-backdrop-filter: blur(20px) saturate(1.8) brightness(1.06);
+  backdrop-filter: blur(20px) saturate(1.8) brightness(1.06);
   box-shadow:
     inset 0 0 0 0.8px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.16)),
     inset 1.44px 1.76px 0.96px -0.64px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.4)),
     inset -1.44px -1.76px 0.96px -0.64px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.18)),
-    0 4.8px 14.4px -3.2px var(--glass-shadow, rgb(0 0 0 / 0.22));
+    0 4.8px 14.4px -3.2px light-dark(transparent, rgb(0 0 0 / 0.22));
 }

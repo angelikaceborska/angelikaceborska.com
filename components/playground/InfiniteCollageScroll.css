@@ -46,10 +46,11 @@
 }
 
 /* The Explore button and, full screen, the close button are the site's
-   Liquid Glass (the glass utility, app/globals.css). Under a mouse the glass
-   thickens a little, where the site's solid buttons fade instead. */
+   Liquid Glass (the glass utility, app/globals.css), as the nav is. Under a
+   mouse the glass thickens a little, where the site's solid buttons fade
+   instead. */
 @media (hover: hover) {
   .collage-glass:hover {
-    --glass-fill: light-dark(rgb(255 255 255 / 0.55), rgb(30 30 34 / 0.6));
+    --glass-fill: light-dark(rgb(255 255 255 / 0.78), rgb(30 30 34 / 0.78));
   }
 }
