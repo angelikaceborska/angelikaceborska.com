@@ -197,6 +197,10 @@ export interface LanyardTiles {
   // The collage's pan, every frame (moving or not): its changes of speed are
   // what jolts the cards.
   pan(x: number, y: number): void;
+  // The pan jumped while every tile stayed put on screen (the collage going
+  // full screen and back): moves the last pan seen with it, so the jump
+  // doesn't jolt the cards.
+  shift(dx: number, dy: number): void;
   destroy(): void;
 }
 
@@ -621,6 +625,10 @@ export function createLanyardTiles(): LanyardTiles {
       vx = nx;
       vy = ny;
       if (tiles.size && Math.hypot(dvx, dvy) > WAKE_DV) kick();
+    },
+    shift(dx, dy) {
+      panX += dx;
+      panY += dy;
     },
     destroy() {
       destroyed = true;

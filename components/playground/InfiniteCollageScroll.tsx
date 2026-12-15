@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archivo, Inter, Karla, Lora, Onest } from "next/font/google";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
@@ -322,6 +322,119 @@ function itemFor(ci: number, cj: number, base: number, CELL: number, GAP: number
 export function InfiniteCollageScroll({ className = "" }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const exploreRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // Set by the collage's effect (see "explore" there).
+  const refitRef = useRef<((from: DOMRect, keepSize: boolean) => void) | null>(null);
+
+  // ── explore ──────────────────────────────────────────────────────────────
+  // On a phone or tablet a swipe that starts up or down scrolls the page, so
+  // the collage is hard to look round in place. "Explore", on every device,
+  // lays it over the whole screen, where every swipe, drag and wheel pans it,
+  // and opens the frame round the tiles on show. The close button, Escape or
+  // going back (it pushes a history entry) closes it back into the page.
+  const [exploring, setExploring] = useState(false);
+  // For the collage's effect, which reads it in its wheel handler.
+  const exploringRef = useRef(false);
+  const [closing, setClosing] = useState(false);
+  // Where the collage was on screen before the switch, for the refit.
+  const fromRef = useRef<DOMRect | null>(null);
+  const radiusRef = useRef("0px");
+  const closeAnim = useRef<Animation | null>(null);
+
+  const openExplore = () => {
+    const root = rootRef.current;
+    if (!root || exploring) return;
+    fromRef.current = root.getBoundingClientRect();
+    radiusRef.current = getComputedStyle(root).borderTopLeftRadius;
+    if (!history.state?.[EXPLORE_STATE]) history.pushState({ [EXPLORE_STATE]: true }, "");
+    setExploring(true);
+  };
+
+  // Shrinks the frame back onto the collage's place in the page, then puts
+  // the collage back there.
+  const closeExplore = useCallback(() => {
+    const root = rootRef.current;
+    if (!root || closeAnim.current) return;
+    const done = () => {
+      fromRef.current = root.getBoundingClientRect();
+      setClosing(false);
+      setExploring(false);
+    };
+    setClosing(true);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      done();
+      return;
+    }
+    const frame = root.getBoundingClientRect();
+    const slot = root.parentElement!.getBoundingClientRect();
+    closeAnim.current = root.animate(
+      [{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: insetOf(slot, frame, radiusRef.current) }],
+      { duration: EXPLORE_CLOSE_MS, easing: EXPLORE_EASE, fill: "forwards" },
+    );
+    closeAnim.current.onfinish = done;
+  }, []);
+
+  // A close that has a history entry to leave goes back, and the popstate
+  // closes it, so the back gesture and the button end in the same place.
+  const requestClose = useCallback(() => {
+    if (history.state?.[EXPLORE_STATE]) history.back();
+    else closeExplore();
+  }, [closeExplore]);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const from = fromRef.current;
+    if (!root || !from) return;
+    fromRef.current = null;
+    exploringRef.current = exploring;
+    // The page is locked under the collage. The gutter keeps a classic
+    // scrollbar's room, so the page doesn't shift sideways under it.
+    document.documentElement.style.overflow = exploring ? "hidden" : "";
+    document.documentElement.style.scrollbarGutter = exploring ? "stable" : "";
+    refitRef.current?.(from, exploring);
+    closeAnim.current?.cancel();
+    closeAnim.current = null;
+    if (exploring) {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.animate(
+          [
+            { clipPath: insetOf(from, root.getBoundingClientRect(), radiusRef.current) },
+            { clipPath: "inset(0px 0px 0px 0px round 0px)" },
+          ],
+          { duration: EXPLORE_OPEN_MS, easing: EXPLORE_EASE },
+        );
+      }
+      closeRef.current?.focus({ preventScroll: true });
+    } else {
+      exploreRef.current?.focus({ preventScroll: true });
+    }
+  }, [exploring]);
+
+  useEffect(() => {
+    if (!exploring) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") requestClose();
+    };
+    const onPop = () => {
+      if (!history.state?.[EXPLORE_STATE]) closeExplore();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [exploring, requestClose, closeExplore]);
+
+  // Leaving the page mid-explore mustn't leave it unscrollable.
+  useEffect(
+    () => () => {
+      document.documentElement.style.overflow = "";
+      document.documentElement.style.scrollbarGutter = "";
+    },
+    [],
+  );
 
   useEffect(() => {
     const root = rootRef.current;
@@ -793,7 +906,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       if (e.timeStamp - lastWheelAt > WHEEL_GESTURE_GAP_MS) wheelOwner = "collage";
       lastWheelAt = e.timeStamp;
       // A page scroll still in flight, or a pinch (zoom), is the browser's.
-      if (wheelOwner !== "collage" || e.ctrlKey) return;
+      // Exploring, the page is locked under the collage, so every wheel
+      // gesture pans it.
+      if ((wheelOwner !== "collage" && !exploringRef.current) || e.ctrlKey) return;
       e.preventDefault();
       if (e.shiftKey && e.deltaX === 0) {
         tgtX += e.deltaY;
@@ -883,17 +998,53 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     root.addEventListener("click", onClick);
 
     // ── resize ────────────────────────────────────────────────────────────
+    // Tiles are recycled only when their size changes. iOS Safari resizes
+    // the window as its toolbar shows and hides on a page scroll, and that
+    // used to recycle every tile, restarting the live ones.
     let rt: ReturnType<typeof setTimeout>;
     const onResize = () => {
       clearTimeout(rt);
       rt = setTimeout(() => {
-        for (const [, el] of active) releaseTile(el);
-        active.clear();
+        const was = base;
         measure();
+        if (base !== was) {
+          for (const [, el] of active) releaseTile(el);
+          active.clear();
+        }
         dirty = true;
       }, 150);
     };
     window.addEventListener("resize", onResize);
+
+    // ── explore ───────────────────────────────────────────────────────────
+    // Going full screen to explore and back, the collage changes size and
+    // place at once (`from` is where it was on screen). The tiles stay where
+    // they were on screen, so the frame seems to open round them. Going full
+    // screen keeps the tiles' size (on a tablet the screen would make them a
+    // third larger); coming back measures again, and if the size changed
+    // (the screen was turned meanwhile), the middle of the old frame stays
+    // put instead.
+    refitRef.current = (from: DOMRect, keepSize: boolean) => {
+      const to = root.getBoundingClientRect();
+      const cell = CELL;
+      if (!keepSize) measure();
+      const k = CELL / cell;
+      if (k !== 1) {
+        for (const [, el] of active) releaseTile(el);
+        active.clear();
+      }
+      const ax = from.width / 2;
+      const ay = from.height / 2;
+      const x = (curX + ax) * k - (from.left + ax - to.left);
+      const y = (curY + ay) * k - (from.top + ay - to.top);
+      lanyards.shift(x - curX, y - curY);
+      tgtX = x + (tgtX - curX) * k;
+      tgtY = y + (tgtY - curY) * k;
+      curX = drawnX = x;
+      curY = drawnY = y;
+      dirty = false;
+      render();
+    };
 
     // ── boot ──────────────────────────────────────────────────────────────
     measure();
@@ -937,6 +1088,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       root.removeEventListener("click", onClick);
       window.removeEventListener("resize", onResize);
       clearTimeout(rt);
+      refitRef.current = null;
       for (const [, el] of active) el.remove();
       active.clear();
       for (const el of free) el.remove();
@@ -977,20 +1129,76 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
   }, []);
 
   return (
-    <div
-      ref={rootRef}
-      role="img"
-      aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
-      // pan-y, not none: on touch a vertical swipe still scrolls the page,
-      // and a drag that starts sideways pans the collage in any direction.
-      className={`collage ${onest.variable} ${paywallArchivo.variable} ${paywallLora.variable} ${paywallInter.variable} ${unumKarla.variable} absolute inset-0 overflow-hidden bg-(--collage-bg) cursor-grab select-none touch-pan-y ${className}`}
-    >
-      {/* stage: tiles are appended here imperatively */}
-      <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
-      {/* vignette */}
-      <div aria-hidden className="collage-vignette absolute inset-0 z-2 pointer-events-none" />
-    </div>
+    <>
+      <div
+        ref={rootRef}
+        role="img"
+        aria-label="A collage of images that goes on in every direction. Drag or scroll over it to look around."
+        // In the page, pan-y, not none: on touch a vertical swipe still
+        // scrolls the page, and a drag that starts sideways pans the collage
+        // in any direction. Exploring, it covers the screen above the nav,
+        // and every swipe pans it.
+        className={`collage ${onest.variable} ${paywallArchivo.variable} ${paywallLora.variable} ${paywallInter.variable} ${unumKarla.variable} overflow-hidden bg-(--collage-bg) cursor-grab select-none ${
+          exploring ? "fixed inset-0 z-60 touch-none overscroll-none" : `absolute inset-0 touch-pan-y ${className}`
+        }`}
+      >
+        {/* stage: tiles are appended here imperatively */}
+        <div ref={stageRef} aria-hidden className="absolute inset-0 z-1 will-change-transform" />
+        {/* vignette */}
+        <div aria-hidden className="collage-vignette absolute inset-0 z-2 pointer-events-none" />
+      </div>
+      {/* Liquid Glass (see .collage-glass), shaped as the site's other
+          buttons. */}
+      {!exploring && (
+        <button
+          ref={exploreRef}
+          type="button"
+          onClick={openExplore}
+          className="collage-glass absolute bottom-4 left-1/2 z-3 inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-[40px] h-12 pl-4 pr-5 text-[16px] font-semibold leading-6 tracking-[-0.01em] outline-none transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent]"
+        >
+          {/* Lucide's maximize-2 */}
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 3h6v6" />
+            <path d="m21 3-7 7" />
+            <path d="m3 21 7-7" />
+            <path d="M9 21H3v-6" />
+          </svg>
+          Explore
+        </button>
+      )}
+      {exploring && (
+        <button
+          ref={closeRef}
+          type="button"
+          aria-label="Close"
+          onClick={requestClose}
+          className={`collage-glass fixed top-4 right-4 z-61 flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity duration-200 starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent] ${
+            closing ? "opacity-0" : ""
+          }`}
+        >
+          {/* The footer's × (see StickerNote), filled with the glass's ink. */}
+          <span aria-hidden="true" className="size-6 bg-current [mask:url(/footer/close.svg)_center/contain_no-repeat]" />
+        </button>
+      )}
+    </>
   );
+}
+
+// The history entry that explore pushes, so the back gesture closes it.
+const EXPLORE_STATE = "playgroundExplore";
+const EXPLORE_OPEN_MS = 450;
+const EXPLORE_CLOSE_MS = 380;
+// A sheet's curve: quick off the mark, long settle.
+const EXPLORE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+// The clip that shows only `rect` of a collage covering `frame`, with the
+// corners the collage has in the page.
+function insetOf(rect: DOMRect, frame: DOMRect, radius: string) {
+  const t = Math.max(0, rect.top - frame.top);
+  const r = Math.max(0, frame.right - rect.right);
+  const b = Math.max(0, frame.bottom - rect.bottom);
+  const l = Math.max(0, rect.left - frame.left);
+  return `inset(${t}px ${r}px ${b}px ${l}px round ${radius})`;
 }
 
 export default InfiniteCollageScroll;
