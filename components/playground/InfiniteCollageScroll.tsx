@@ -150,10 +150,10 @@ const JOURNAL_WIDTH = 1.3;
 // The UNUM desktop tile is square like its Figma frame, as wide as the dock,
 // so the menu's cards read and the plus stays clickable.
 const UNUM_WIDTH = 1.65;
-// The letter reveal tile is wider than the dock, the widest of all, so
-// "Joys outside work" is large enough to point at one "o" at a time. It still
-// fits its cell with the gap (CELL_RATIO − GAP_RATIO, 1.98).
-const LETTERS_WIDTH = 1.9;
+// The letter reveal tile is the widest of all, as wide as a cell allows with
+// the gap (CELL_RATIO − GAP_RATIO, 1.98), so "Joys outside work" is large
+// enough to point at one "o" at a time.
+const LETTERS_WIDTH = 1.98;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of

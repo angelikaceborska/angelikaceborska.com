@@ -15,14 +15,16 @@ import "./LettersTile.css";
 // value as it was: settleLetterPositions, openPhoto and closePhoto are its
 // GSAP tweens, eases and durations, and the photos take turns in order.
 //
-// The words are laid out at the reference's own sizes at a desktop width,
-// where its clamps reach their largest (6.5rem type, 7.5rem photos, rem at
-// 16px), on a LETTERS_ARTBOARD-wide artboard, and scaled to the tile by
-// --lhr-scale. "Joys outside work" is 861px wide there; with one photo open
-// it is 919px, and the artboard leaves about 40px each side, the margin the
-// reference's 720px artboard left its own word. The photo and letter widths
-// are measured on screen and divided by that scale, so the letters move apart
-// by artboard px.
+// The tile is Angelika's Figma frame "Joys outside work" (948:2184): the
+// words in the middle, and two doodles in opposite corners, top right and
+// bottom left, that pop up with each photo and go with it, as "one for me"
+// and "one for you" go with the coffee. The words are set at the reference's
+// own sizes at a desktop width, where its clamps reach their largest (6.5rem
+// type, 7.5rem photos, rem at 16px), and the frame is scaled to them:
+// LETTERS_ARTBOARD is the frame's 1920 × 1131 at 865/1176, the words' width
+// here over theirs in Figma. It is scaled to the tile by --lhr-scale. The
+// photo and letter widths are measured on screen and divided by that scale,
+// so the letters move apart by artboard px.
 //
 // Two things differ from the reference, which felt clunky here. An "o" there
 // is hovered only over its own letter, 62 × 104 px against a 120 × 150 photo,
@@ -32,46 +34,92 @@ import "./LettersTile.css";
 // round its letter, the room the letters make for it), and a closing one
 // springs back open on the reference's open tween.
 
-export const LETTERS_ARTBOARD = 1000;
-export const LETTERS_ASPECT = 400 / 1000;
+export const LETTERS_ARTBOARD = 1412;
+export const LETTERS_ASPECT = 832 / 1412;
 
 // The photo's size on the artboard (LettersTile.css), for its slot.
 const PHOTO_W = 120;
 const PHOTO_H = 150;
 
 // Angelika's photos, cropped to the photo's 4:5 and saved at the reference's
-// 480 × 600 (public/playground/letters/). They show in turn, in this order,
-// which spreads the places among the portraits and keeps alike shots apart.
-// Each copy starts at a random one, so a visitor who opens only a few "o"s
-// still sees different photos from one visit to the next.
-const PHOTO_SRCS = [
-  "beach-tee",
-  "surfboard",
-  "twirl",
-  "coffee",
-  "land-cruiser",
-  "straw-hat",
-  "rock",
-  "backpack",
-  "mountains",
-  "surfer",
-  "beach-dance",
-].map((name) => `/playground/letters/${name}.webp`);
+// 480 × 600 (public/playground/letters/), each with its two doodles, top
+// right and bottom left. They show in turn, in this order, which spreads the
+// places among the portraits and keeps alike shots apart. Each copy starts at
+// a random one, so a visitor who opens only a few "o"s still sees different
+// photos from one visit to the next.
+const PHOTOS = [
+  { photo: "beach-tee", doodles: ["seashell", "palm-tree"] },
+  { photo: "surfboard", doodles: ["surfboard", "seagull"] },
+  { photo: "twirl", doodles: ["dance", "swirl"] },
+  { photo: "coffee", doodles: ["coffee-for-me", "coffee-for-you"] },
+  { photo: "land-cruiser", doodles: ["road-trip", "map"] },
+  { photo: "straw-hat", doodles: ["sun-hat", "sunglasses"] },
+  { photo: "rock", doodles: ["sunset", "sailboat"] },
+  { photo: "backpack", doodles: ["backpack", "boots"] },
+  { photo: "mountains", doodles: ["mountain", "compass"] },
+  { photo: "surfer", doodles: ["wave", "fish"] },
+  { photo: "beach-dance", doodles: ["jump", "footprints"] },
+] as const;
+const photoSrc = (i: number) => `/playground/letters/${PHOTOS[i].photo}.webp`;
 
-const firstPhoto = () => Math.floor(Math.random() * PHOTO_SRCS.length);
+const firstPhoto = () => Math.floor(Math.random() * PHOTOS.length);
+
+// The doodles (public/playground/letters/doodles/), black ink on transparent,
+// each with its caption, at their size in px. They were drawn with Flora in
+// the style of the two in the Figma frame, the coffee cups after those two.
+// They are masks filled with the words' colour, so they follow the theme.
+// One scale for all, so their lines and captions match.
+type DoodleName = (typeof PHOTOS)[number]["doodles"][number];
+const DOODLES: Record<DoodleName, { w: number; h: number }> = {
+  seashell: { w: 258, h: 214 },
+  "palm-tree": { w: 267, h: 387 },
+  surfboard: { w: 270, h: 257 },
+  seagull: { w: 273, h: 291 },
+  dance: { w: 309, h: 244 },
+  swirl: { w: 294, h: 307 },
+  "coffee-for-me": { w: 324, h: 320 },
+  "coffee-for-you": { w: 259, h: 326 },
+  "road-trip": { w: 311, h: 214 },
+  map: { w: 316, h: 315 },
+  "sun-hat": { w: 264, h: 201 },
+  sunglasses: { w: 312, h: 229 },
+  sunset: { w: 312, h: 267 },
+  sailboat: { w: 280, h: 322 },
+  backpack: { w: 323, h: 237 },
+  boots: { w: 332, h: 281 },
+  mountain: { w: 302, h: 238 },
+  compass: { w: 212, h: 319 },
+  wave: { w: 342, h: 251 },
+  fish: { w: 277, h: 223 },
+  jump: { w: 328, h: 268 },
+  footprints: { w: 267, h: 318 },
+};
+const DOODLE_SCALE = 0.7;
+const doodleSrc = (name: string) => `/playground/letters/doodles/${name}.webp`;
+// Where the Figma frame's doodles are centred, on the artboard: top right and
+// bottom left, which is 12px lower, so the tallest (the palm tree) clears
+// the photo on "Joys".
+const DOODLE_SLOTS = [
+  { x: 1196, y: 227 },
+  { x: 218, y: 632 },
+];
+// When the last photo's doodles are still closing in the corners, the next
+// ones wait this long, so the two pairs don't pile up.
+const DOODLE_WAIT = 0.15;
 
 const WORDS = "Joys outside work";
 const LETTERS = [...WORDS].map((char) => ({ char: char === " " ? "\u00a0" : char, isO: char === "o" }));
 
 // The collage's stage is hidden from assistive tech (the collage is one
 // image), so the reference's screen-reader line is left out. Its hidden pool
-// of the photos stays, so they are loaded before the first hover.
+// of the photos stays, so they are loaded before the first hover, and the
+// doodles join it.
 const markup = `
 <div class="lhr-board">
   <span class="lhr-letters-container" aria-hidden="true">${LETTERS.map(
     (l) => `<span class="lhr-letter${l.isO ? " lhr-letter--o" : ""}">${l.char}</span>`,
   ).join("")}</span>
-  <div class="lhr-pool" aria-hidden="true">${PHOTO_SRCS.map(
+  <div class="lhr-pool" aria-hidden="true">${[...PHOTOS.map((_, i) => photoSrc(i)), ...Object.keys(DOODLES).map(doodleSrc)].map(
     (src) => `<img src="${src}" alt="" decoding="async">`,
   ).join("")}</div>
   <img class="lhr-cursor" src="${assetUrl(cursorImg)}" alt="" aria-hidden="true" draggable="false">
@@ -143,6 +191,28 @@ export function createLettersTiles(): LettersTiles {
     });
   };
 
+  // The doodle `name` for the photo opening on the "o" at `index`, in corner
+  // `slot` of the board.
+  const makeDoodle = (index: number, name: DoodleName, slot: number) => {
+    const el = document.createElement("span");
+    el.className = "lhr-doodle";
+    el.dataset.o = String(index);
+    const w = DOODLES[name].w * DOODLE_SCALE;
+    const h = DOODLES[name].h * DOODLE_SCALE;
+    const { x, y } = DOODLE_SLOTS[slot];
+    el.style.left = `${x - w / 2}px`;
+    el.style.top = `${y - h / 2}px`;
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    el.style.maskImage = el.style.webkitMaskImage = `url(${doodleSrc(name)})`;
+    return el;
+  };
+  const doodlesOf = (st: TileState, index: number, closing: boolean) => [
+    ...st.board.querySelectorAll<HTMLElement>(
+      `.lhr-doodle[data-o="${index}"]${closing ? "[data-closing]" : ":not([data-closing])"}`,
+    ),
+  ];
+
   const openPhoto = (st: TileState, letter: HTMLSpanElement) => {
     const index = st.letters.indexOf(letter);
     const reduceMotion = reduceMq.matches;
@@ -155,7 +225,10 @@ export function createLettersTiles(): LettersTiles {
       gsap.killTweensOf(closing);
       st.overflowByLetter[index] = st.openOverflow[index];
       settleLetterPositions(st);
-      gsap.to(closing, {
+      const doodles = doodlesOf(st, index, true);
+      for (const d of doodles) delete d.dataset.closing;
+      gsap.killTweensOf(doodles);
+      gsap.to([closing, ...doodles], {
         scale: 1,
         opacity: 1,
         rotate: 0,
@@ -170,9 +243,12 @@ export function createLettersTiles(): LettersTiles {
     const img = document.createElement("img");
     img.className = "lhr-popup";
     img.alt = "";
-    img.src = PHOTO_SRCS[st.nextPhoto];
-    st.nextPhoto = (st.nextPhoto + 1) % PHOTO_SRCS.length;
+    img.src = photoSrc(st.nextPhoto);
+    const doodles = PHOTOS[st.nextPhoto].doodles.map((name, slot) => makeDoodle(index, name, slot));
+    const wait = st.board.querySelector(".lhr-doodle[data-closing]") ? DOODLE_WAIT : 0;
+    st.nextPhoto = (st.nextPhoto + 1) % PHOTOS.length;
     letter.appendChild(img);
+    st.board.append(...doodles);
 
     // Measured on screen, as in the reference, then taken back to artboard
     // px, the space the letters move in.
@@ -184,21 +260,22 @@ export function createLettersTiles(): LettersTiles {
     settleLetterPositions(st);
 
     gsap.set(img, { xPercent: -50, yPercent: -50 });
-    gsap.fromTo(
-      img,
-      {
-        scale: reduceMotion ? 1 : 0.55,
-        opacity: 0,
-        rotate: reduceMotion ? 0 : (Math.random() - 0.5) * 14,
-      },
-      {
-        scale: 1,
-        opacity: 1,
-        rotate: 0,
-        duration: reduceMotion ? 0 : 0.45,
-        ease: "back.out(2)",
-      },
-    );
+    const from = {
+      scale: reduceMotion ? 1 : 0.55,
+      opacity: 0,
+      rotate: reduceMotion ? 0 : (Math.random() - 0.5) * 14,
+    };
+    const to = { scale: 1, opacity: 1, rotate: 0, duration: reduceMotion ? 0 : 0.45, ease: "back.out(2)" };
+    gsap.fromTo(img, from, to);
+    // The doodles pop up with the photo, on the same tween, each with a turn
+    // of its own.
+    for (const d of doodles) {
+      gsap.fromTo(
+        d,
+        { ...from, rotate: reduceMotion ? 0 : (Math.random() - 0.5) * 14 },
+        { ...to, delay: reduceMotion ? 0 : wait },
+      );
+    }
   };
 
   const closePhoto = (st: TileState, letter: HTMLSpanElement) => {
@@ -207,14 +284,18 @@ export function createLettersTiles(): LettersTiles {
     const reduceMotion = reduceMq.matches;
 
     img.dataset.closing = "";
-    gsap.to(img, {
-      scale: reduceMotion ? 1 : 0.55,
-      opacity: 0,
-      duration: reduceMotion ? 0 : 0.3,
-      ease: "power2.in",
-      overwrite: "auto",
-      onComplete: () => img.remove(),
-    });
+    const doodles = doodlesOf(st, st.letters.indexOf(letter), false);
+    for (const d of doodles) d.dataset.closing = "";
+    for (const el of [img, ...doodles]) {
+      gsap.to(el, {
+        scale: reduceMotion ? 1 : 0.55,
+        opacity: 0,
+        duration: reduceMotion ? 0 : 0.3,
+        ease: "power2.in",
+        overwrite: "auto",
+        onComplete: () => el.remove(),
+      });
+    }
 
     st.overflowByLetter[st.letters.indexOf(letter)] = 0;
     settleLetterPositions(st);
@@ -287,7 +368,7 @@ export function createLettersTiles(): LettersTiles {
     cancelAnimationFrame(st.frame);
     st.frame = 0;
     st.hovered = null;
-    const popups = [...st.container.querySelectorAll<HTMLImageElement>(".lhr-popup")];
+    const popups = [...st.board.querySelectorAll<HTMLElement>(".lhr-popup, .lhr-doodle")];
     gsap.killTweensOf([...st.letters, ...popups]);
     for (const img of popups) img.remove();
     gsap.set(st.letters, { clearProps: "transform" });
