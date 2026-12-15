@@ -11,9 +11,10 @@
    The nav and the Playground's Explore and close buttons are made of it. Its
    blur is heavier than the labels', since busy photos pass behind it.
 
-   --glass-fill and --glass-blur tune it where it sits: the nav frosts more,
-   since the page's headlines pass behind its labels, and the Playground's
-   buttons thicken under a mouse. */
+   --glass-fill, --glass-blur and --glass-shadow tune it where it sits: the
+   nav frosts more, since the page's headlines pass behind its labels, and
+   casts no shadow on the white page; the Playground's buttons thicken under
+   a mouse. */
 @utility glass {
   color: light-dark(rgb(0 0 0 / 0.85), rgb(255 255 255 / 0.92));
   background: var(--glass-fill, light-dark(rgb(255 255 255 / 0.35), rgb(30 30 34 / 0.42)));
@@ -23,5 +24,5 @@
     inset 0 0 0 0.8px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.16)),
     inset 1.44px 1.76px 0.96px -0.64px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.4)),
     inset -1.44px -1.76px 0.96px -0.64px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.18)),
-    0 4.8px 14.4px -3.2px rgb(0 0 0 / 0.22);
+    0 4.8px 14.4px -3.2px var(--glass-shadow, rgb(0 0 0 / 0.22));
 }
