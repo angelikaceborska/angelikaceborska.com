@@ -1147,14 +1147,14 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         {/* vignette */}
         <div aria-hidden className="collage-vignette absolute inset-0 z-2 pointer-events-none" />
       </div>
-      {/* Liquid Glass (see .collage-glass), shaped as the site's other
+      {/* The site's Liquid Glass (the glass utility), shaped as its other
           buttons. */}
       {!exploring && (
         <button
           ref={exploreRef}
           type="button"
           onClick={openExplore}
-          className="collage-glass absolute bottom-4 left-1/2 z-3 inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-[40px] h-12 pl-4 pr-5 text-[16px] font-semibold leading-6 tracking-[-0.01em] outline-none transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent]"
+          className="glass collage-glass absolute bottom-4 left-1/2 z-3 inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-[40px] h-12 pl-4 pr-5 text-[16px] font-semibold leading-6 tracking-[-0.01em] outline-none transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent]"
         >
           {/* Lucide's maximize-2 */}
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1172,7 +1172,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
           type="button"
           aria-label="Close"
           onClick={requestClose}
-          className={`collage-glass fixed top-4 right-4 z-61 flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity duration-200 starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent] ${
+          className={`glass collage-glass fixed top-4 right-4 z-61 flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity duration-200 starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:focus-visible:outline-neutral-50 [-webkit-tap-highlight-color:transparent] ${
             closing ? "opacity-0" : ""
           }`}
         >

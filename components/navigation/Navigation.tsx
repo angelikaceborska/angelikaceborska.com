@@ -10,7 +10,7 @@ export function Navigation() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex w-[calc(100%-32px)] md:w-[750px] items-center justify-between rounded-[40px] p-2 backdrop-blur-[4px] bg-[rgba(255,255,255,0.90)] dark:bg-[rgba(12,12,13,0.85)]"
+      className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex w-[calc(100%-32px)] md:w-[750px] items-center justify-between rounded-[40px] p-2 glass [--glass-blur:20px] [--glass-fill:light-dark(rgb(255_255_255/0.6),rgb(30_30_34/0.6))]"
     >
       <a
         href="#top"
