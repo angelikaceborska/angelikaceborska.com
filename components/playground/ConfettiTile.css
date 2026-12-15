@@ -74,7 +74,7 @@
    - Here --slab is the ink in both themes, as the site's Contact pill
      inverts in dark, so the mix above changes nothing in either.
    - PP Mori has no 500, which the browser would draw as 400. The pill
-     is set at 400, as the Contact pill is, so it says so.
+     is set at 400 so it says so (the site's own buttons are 600).
    - The hop and the press animate transform and scale, so the pill keeps
      will-change for good: otherwise Safari moves it onto a layer for
      every hop and flattens it back after, which inside the scaled,

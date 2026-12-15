@@ -35,7 +35,7 @@ export function FooterSection() {
           </h2>
           <a
             href="mailto:angelika.ceborska@gmail.com"
-            className="relative z-[1] inline-flex items-center justify-center rounded-[40px] h-12 px-5 py-2.5 text-[16px] leading-6 transition-opacity hover:opacity-80 bg-neutral-950 text-neutral-50 dark:bg-neutral-50 dark:text-neutral-950"
+            className="relative z-[1] inline-flex items-center justify-center rounded-[40px] h-12 px-5 py-2.5 text-[16px] font-semibold leading-6 tracking-[-0.01em] transition-opacity hover:opacity-80 bg-neutral-950 text-neutral-50 dark:bg-neutral-50 dark:text-neutral-950"
           >
             Get in touch
           </a>
