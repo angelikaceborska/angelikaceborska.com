@@ -1,6 +1,8 @@
-import { Headline } from "./Headline";
+import { HEADLINE, Headline } from "./Headline";
 import { Subtitle } from "./Subtitle";
 import { Carousel } from "./Carousel";
+import { wordCount } from "./RevealWords";
+import "./HeroEntrance.css";
 
 export function HeroSection() {
   return (
@@ -8,10 +10,12 @@ export function HeroSection() {
       <div className="px-6 md:px-0 md:grid md:grid-cols-8 md:gap-4 w-full max-w-[1728px] mx-auto">
         <div className="md:col-start-2 md:col-span-6 flex flex-col gap-1">
           <Headline />
-          <Subtitle />
+          <Subtitle from={wordCount(HEADLINE)} />
         </div>
       </div>
-      <Carousel />
+      <div className="hero-strip">
+        <Carousel />
+      </div>
     </section>
   );
 }
