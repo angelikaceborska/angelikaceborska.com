@@ -28,6 +28,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Karla
+## Fonts
 
-`app/fonts/Karla-Latin.woff2` is the Karla typeface, Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla), licensed under the SIL Open Font License, Version 1.1. The licence is in `app/fonts/Karla-OFL.txt`.
+These typefaces in `app/fonts/` are licensed under the SIL Open Font License, Version 1.1. Each licence is beside its font, in `app/fonts/<Name>-OFL.txt`. They are the files Google Fonts serves, unmodified.
+
+- Archivo (`Archivo-Latin.woff2`), Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
+- Inter (`Inter-Latin.woff2`), Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter).
+- Karla (`Karla-Latin.woff2`), Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla).
+- Lora (`Lora-Latin.woff2`, `Lora-Italic-Latin.woff2`), Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+- Onest (`Onest-Medium-Latin.woff2`), Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest).

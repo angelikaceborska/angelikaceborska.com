@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { useLayoutEffect, useRef, useState } from "react";
 import { BarChartAutoplay } from "@/components/bar-chart";
@@ -9,16 +8,15 @@ import { changeByRange, dataByRange, ranges, series } from "./chart-demo-data";
 
 // The chart is set in Inter, with Karla for the AVG pill, as in Figma. Both are scoped to
 // this tile through CSS variables (read in components/bar-chart/BarChart.css); the rest of
-// the site stays PP Mori.
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+// the site stays PP Mori. Both ship with the site rather than coming from Google Fonts at
+// build time: Google sometimes answers with font addresses that Turbopack can't resolve,
+// and production builds failed on them. They are the files Google served, latin only
+// (see CLAUDE.md, "Fonts").
+const inter = localFont({
+  src: "../../app/fonts/Inter-Latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
 });
-// Karla ships with the site rather than coming from Google Fonts at build time:
-// Google sometimes answers with font addresses that Turbopack can't resolve, and a
-// production build failed on them. It is the file Google served, variable from 400
-// to 800, latin only (see CLAUDE.md, "Fonts").
 const karla = localFont({
   src: "../../app/fonts/Karla-Latin.woff2",
   weight: "400 800",

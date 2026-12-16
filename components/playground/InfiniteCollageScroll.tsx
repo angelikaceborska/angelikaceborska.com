@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archivo, Inter, Lora, Onest } from "next/font/google";
 import localFont from "next/font/local";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
@@ -46,12 +45,15 @@ import { UNUM_ARTBOARD, UNUM_ASPECT, createUnumTile, createUnumTiles, isUnumCont
 import { LETTERS_ARTBOARD, LETTERS_ASPECT, createLettersTile, createLettersTiles } from "./letters-tile";
 import "./InfiniteCollageScroll.css";
 
+// The collage's fonts ship with the site, as in ChartDemoCard.tsx: the files
+// Google Fonts served, latin only (see CLAUDE.md, "Fonts").
+
 // The biobar.ai card is set in Onest, as on biobar.ai. Scoped to the collage
 // through a CSS variable (read in LanyardTile.css), and not preloaded: the
 // browser fetches it when a card first shows.
-const onest = Onest({
-  subsets: ["latin"],
-  weight: ["500"],
+const onest = localFont({
+  src: "../../app/fonts/Onest-Medium-Latin.woff2",
+  weight: "500",
   variable: "--font-onest",
   preload: false,
 });
@@ -61,29 +63,29 @@ const onest = Onest({
 // PaywallTile.css), and not preloaded either. The journal, from the same
 // app, uses them too, with Archivo Regular and Medium and Lora Regular as
 // well (JournalTile.css).
-const paywallArchivo = Archivo({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const paywallArchivo = localFont({
+  src: "../../app/fonts/Archivo-Latin.woff2",
+  weight: "100 900",
   variable: "--font-pw-archivo",
   preload: false,
 });
-const paywallLora = Lora({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
+const paywallLora = localFont({
+  src: [
+    { path: "../../app/fonts/Lora-Latin.woff2", weight: "400", style: "normal" },
+    { path: "../../app/fonts/Lora-Italic-Latin.woff2", weight: "400", style: "italic" },
+  ],
   variable: "--font-pw-lora",
   preload: false,
 });
-const paywallInter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const paywallInter = localFont({
+  src: "../../app/fonts/Inter-Latin.woff2",
+  weight: "100 900",
   variable: "--font-pw-inter",
   preload: false,
 });
 
 // The UNUM desktop is set in Karla, as in Figma (UnumTile.css). Scoped the
-// same way, and not preloaded either. Karla ships with the site, as in
-// ChartDemoCard.tsx.
+// same way, and not preloaded either.
 const unumKarla = localFont({
   src: "../../app/fonts/Karla-Latin.woff2",
   weight: "400 800",
