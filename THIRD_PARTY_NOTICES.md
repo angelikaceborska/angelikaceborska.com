@@ -27,3 +27,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Karla
+
+`app/fonts/Karla-Latin.woff2` is the Karla typeface, Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla), licensed under the SIL Open Font License, Version 1.1. The licence is in `app/fonts/Karla-OFL.txt`.

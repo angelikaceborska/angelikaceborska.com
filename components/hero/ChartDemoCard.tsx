@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Inter, Karla } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { useLayoutEffect, useRef, useState } from "react";
 import { BarChartAutoplay } from "@/components/bar-chart";
 import { changeByRange, dataByRange, ranges, series } from "./chart-demo-data";
@@ -14,9 +15,13 @@ const inter = Inter({
   weight: ["400", "500"],
   variable: "--font-inter",
 });
-const karla = Karla({
-  subsets: ["latin"],
-  weight: ["500"],
+// Karla ships with the site rather than coming from Google Fonts at build time:
+// Google sometimes answers with font addresses that Turbopack can't resolve, and a
+// production build failed on them. It is the file Google served, variable from 400
+// to 800, latin only (see CLAUDE.md, "Fonts").
+const karla = localFont({
+  src: "../../app/fonts/Karla-Latin.woff2",
+  weight: "400 800",
   variable: "--font-karla",
 });
 

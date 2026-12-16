@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archivo, Inter, Karla, Lora, Onest } from "next/font/google";
+import { Archivo, Inter, Lora, Onest } from "next/font/google";
+import localFont from "next/font/local";
 import gsap from "gsap";
 import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
 import type { PlaygroundTile } from "./playground-data";
@@ -81,10 +82,11 @@ const paywallInter = Inter({
 });
 
 // The UNUM desktop is set in Karla, as in Figma (UnumTile.css). Scoped the
-// same way, and not preloaded either.
-const unumKarla = Karla({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+// same way, and not preloaded either. Karla ships with the site, as in
+// ChartDemoCard.tsx.
+const unumKarla = localFont({
+  src: "../../app/fonts/Karla-Latin.woff2",
+  weight: "400 800",
   variable: "--font-un-karla",
   preload: false,
 });
