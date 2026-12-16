@@ -13,9 +13,7 @@ export function HeroSection() {
           <Subtitle from={wordCount(HEADLINE)} />
         </div>
       </div>
-      <div className="hero-strip">
-        <Carousel />
-      </div>
+      <Carousel />
     </section>
   );
 }

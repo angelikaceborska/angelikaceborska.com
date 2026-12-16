@@ -3,16 +3,45 @@
    entrance"). The headline and subtitle come in word by word, each word
    fading in as it rises, and the carousel follows, rising out of a blur.
 
-   It is CSS animation, not script, so it starts with the first paint and
-   runs on the compositor while the page hydrates. Only the fades hold their
-   start through the delay (`backwards`): while something is transparent its
-   rise and blur don't show, so they wait for the fade, and the strip doesn't
-   carry a blur for a second unseen. None of them fills forwards, so once
-   played every element is back to its own style. */
+   It starts with the first paint, as CSS animation that runs on the
+   compositor while the page hydrates. Only the fades hold their start
+   through the delay (`backwards`): while something is transparent its rise
+   and blur don't show, so they wait for the fade. None of them fills
+   forwards, so once played every element is back to its own style. */
 
 .hero-word {
   /* A transform needs a box. The words wrap as before. */
   display: inline-block;
+}
+
+/* The carousel never animates itself. In Safari 27, each CSS animation that
+   ended on the element holding the tiles (the blur, the fade, the rise)
+   blocked the page about 100ms, and the strip, which moves by script, held
+   still and then jumped to catch up. It did with the element kept on its own
+   layer too. So the strip's fade and blur are a veil laid over it, which
+   holds nothing, and its rise is driven by the carousel's own frame loop
+   (Carousel.tsx).
+
+   The veil is two layers. The lower one blurs what is behind it, the upper
+   one is the page's colour. On the page's solid colour that is the same
+   picture as the strip itself fading in out of a blur. It reaches past the
+   strip by its travel below (24px) and by the blur's spread. */
+.hero-veil {
+  position: absolute;
+  inset: -12px 0 -36px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-veil-blur,
+.hero-veil-fade {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-veil-fade {
+  background: var(--color-surface);
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -28,12 +57,15 @@
 
   /* The strip takes the place of the reference's product screenshot: 1.05s
      after the first word it fades in (CSS's ease), rises 24px on an ease-out
-     quint and comes into focus from a 3.3px blur. */
-  .hero-strip {
-    animation:
-      hero-fade 1000ms ease backwards,
-      hero-strip-rise 1390ms cubic-bezier(0.22, 1, 0.36, 1),
-      hero-strip-focus 670ms ease-out;
+     quint (in Carousel.tsx, which takes its start and delay from the fade
+     below) and comes into focus from a 3.3px blur. */
+  .hero-veil-fade {
+    animation: hero-veil-clear 1000ms ease backwards;
+    animation-delay: 1050ms;
+  }
+
+  .hero-veil-blur {
+    animation: hero-veil-focus 670ms ease-out;
     animation-delay: 1050ms;
   }
 }
@@ -50,14 +82,19 @@
   }
 }
 
-@keyframes hero-strip-rise {
+@keyframes hero-veil-clear {
   from {
-    transform: translateY(24px);
+    opacity: 1;
   }
 }
 
-@keyframes hero-strip-focus {
+@keyframes hero-veil-focus {
   from {
-    filter: blur(3.3px);
+    -webkit-backdrop-filter: blur(3.3px);
+    backdrop-filter: blur(3.3px);
+  }
+  to {
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
   }
 }
