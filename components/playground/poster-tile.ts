@@ -1,3 +1,4 @@
+import { asset } from "./assets";
 import "./PosterTile.css";
 
 // The Pétalo poster tile in the Playground collage: a branding concept for a
@@ -17,10 +18,10 @@ import "./PosterTile.css";
 // Figma's dark posters (923:52 on) differ only in colour, so dark mode swaps
 // in art-dark.svg through a <picture>, which loads only the one it shows.
 
-const ART = "/playground/poster/art.svg";
-const ART_DARK = "/playground/poster/art-dark.svg";
-const FILM = "/playground/poster/stamp.mp4";
-const STILL = "/playground/poster/stamp.webp"; // the film's first frame
+const ART = asset("/playground/poster/art.svg");
+const ART_DARK = asset("/playground/poster/art-dark.svg");
+const FILM = asset("/playground/poster/stamp.mp4");
+const STILL = asset("/playground/poster/stamp.webp"); // the film's first frame
 
 // The Figma poster, 751 × 1103.
 export const POSTER_ASPECT = 1103 / 751;

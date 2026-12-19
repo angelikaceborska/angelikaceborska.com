@@ -2,6 +2,7 @@ import { assetUrl } from "@/components/bar-chart/asset";
 import { Lanyard, type Vec } from "./lanyard-physics";
 import logotype from "./biobar-logotype.svg";
 import textCursor from "./text-cursor.svg";
+import { asset } from "./assets";
 import "./LanyardTile.css";
 
 // The biobar.ai ID card in the Playground collage: a member card hanging from
@@ -34,8 +35,8 @@ const CLASP_Y = 188;
 const ANCHOR: Vec = { x: LANYARD_ARTBOARD / 2, y: -200 };
 const STRAP_LENGTH = CLASP_Y - ANCHOR.y;
 
-const BACKGROUND = "/playground/lanyard/background.webp"; // the card's gradient, cropped as in the preview
-const MOCKUP_SRC = "/playground/lanyard/mockup.webp";
+const BACKGROUND = asset("/playground/lanyard/background.webp"); // the card's gradient, cropped as in the preview
+const MOCKUP_SRC = asset("/playground/lanyard/mockup.webp");
 
 /*
  * Geometry of the lanyard mockup (mockup.webp, 832×1248), as in the original.
@@ -185,7 +186,10 @@ const loadMockup = () => {
       await img.decode();
       mockup = img;
     } catch {
-      // The strap texture failed: show the card anyway rather than nothing.
+      // The strap texture failed: show the card anyway rather than nothing,
+      // and try again when the next copy is attached. The strap is drawn
+      // once the mockup is in (render).
+      mockupLoad = null;
     }
   })();
   return mockupLoad;

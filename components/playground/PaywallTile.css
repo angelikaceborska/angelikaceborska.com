@@ -329,7 +329,7 @@
 .pw-line {
   position: absolute;
   display: block;
-  background-image: url("/playground/paywall/ink.webp");
+  background-image: var(--pg-pw-ink);
   background-repeat: no-repeat;
 }
 

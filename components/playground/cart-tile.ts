@@ -1,5 +1,6 @@
 import { assetUrl } from "@/components/bar-chart/asset";
 import handImg from "./hand.svg";
+import { asset } from "./assets";
 import "./CartTile.css";
 
 // The fly-to-cart tile in the Playground collage: a short product list with a
@@ -34,9 +35,9 @@ const START_COUNT = 2;
 // Three lamps. Their photos are 168px squares (three times the 56px thumbnail,
 // which is about 54px at the largest tile).
 const PRODUCTS = [
-  { name: "PH 5 Opal", price: "$550", src: "/playground/cart/ph5-opal.webp" },
-  { name: "VL 45 Radiohus", price: "$580", src: "/playground/cart/radiohus.webp" },
-  { name: "Panthella 250", price: "$412", src: "/playground/cart/panthella.webp" },
+  { name: "PH 5 Opal", price: "$550", src: asset("/playground/cart/ph5-opal.webp") },
+  { name: "VL 45 Radiohus", price: "$580", src: asset("/playground/cart/radiohus.webp") },
+  { name: "Panthella 250", price: "$412", src: asset("/playground/cart/panthella.webp") },
 ];
 
 const CONTROL = ".ftc-add, .ftc-cart";

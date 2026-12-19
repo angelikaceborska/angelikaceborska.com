@@ -1,5 +1,6 @@
 import { assetUrl } from "@/components/bar-chart/asset";
 import cursorImg from "@/components/bar-chart/icons/cursor.svg";
+import { asset } from "./assets";
 import "./DockTile.css";
 
 // The macOS-style dock tile in the Playground collage: a small desktop whose
@@ -33,17 +34,17 @@ const FOCUS_SCALE = 1.45;
 // The reference's icons, copied from its CDN into public/playground/dock/icons/
 // as WebP at their own 256px (the most an icon shows is about 57 CSS px, at
 // the widest tile and full magnification).
-const ICONS = "/playground/dock/icons";
+const icon = (name: string) => asset(`/playground/dock/icons/${name}.webp`);
 const APPS = [
-  { name: "Safari", src: `${ICONS}/safari.webp`, dot: true },
-  { name: "Mail", src: `${ICONS}/mail.webp`, dot: true },
-  { name: "Messages", src: `${ICONS}/messages.webp`, dot: true },
-  { name: "Notes", src: `${ICONS}/notes.webp`, dot: true },
-  { name: "Photos", src: `${ICONS}/photos.webp`, dot: false },
-  { name: "Calculator", src: `${ICONS}/calculator.webp`, dot: false },
-  { name: "Settings", src: `${ICONS}/settings.webp`, dot: false },
+  { name: "Safari", src: icon("safari"), dot: true },
+  { name: "Mail", src: icon("mail"), dot: true },
+  { name: "Messages", src: icon("messages"), dot: true },
+  { name: "Notes", src: icon("notes"), dot: true },
+  { name: "Photos", src: icon("photos"), dot: false },
+  { name: "Calculator", src: icon("calculator"), dot: false },
+  { name: "Settings", src: icon("settings"), dot: false },
 ];
-const TRASH = { name: "Trash", src: `${ICONS}/trash.webp`, dot: false };
+const TRASH = { name: "Trash", src: icon("trash"), dot: false };
 
 const ITEM = ".dk-item";
 const BOUNCE = "dk-bounce";

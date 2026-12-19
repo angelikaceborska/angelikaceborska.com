@@ -85,29 +85,29 @@
 }
 
 .cl-half[data-face="black"] {
-  background-image: url("/playground/camerall/black.webp");
+  background-image: var(--pg-cl-black);
 }
 .cl-half[data-face="black"] > .cl-b1 {
-  background-image: url("/playground/camerall/black-1.webp");
+  background-image: var(--pg-cl-black-1);
 }
 .cl-half[data-face="black"] > .cl-b2 {
-  background-image: url("/playground/camerall/black-2.webp");
+  background-image: var(--pg-cl-black-2);
 }
 .cl-half[data-face="white"] {
-  background-image: url("/playground/camerall/white.webp");
+  background-image: var(--pg-cl-white);
 }
 .cl-half[data-face="white"] > .cl-b1 {
-  background-image: url("/playground/camerall/white-1.webp");
+  background-image: var(--pg-cl-white-1);
 }
 .cl-half[data-face="white"] > .cl-b2 {
-  background-image: url("/playground/camerall/white-2.webp");
+  background-image: var(--pg-cl-white-2);
 }
 .cl-half[data-face="blue"] {
-  background-image: url("/playground/camerall/blue.webp");
+  background-image: var(--pg-cl-blue);
 }
 .cl-half[data-face="blue"] > .cl-b1 {
-  background-image: url("/playground/camerall/blue-1.webp");
+  background-image: var(--pg-cl-blue-1);
 }
 .cl-half[data-face="blue"] > .cl-b2 {
-  background-image: url("/playground/camerall/blue-2.webp");
+  background-image: var(--pg-cl-blue-2);
 }

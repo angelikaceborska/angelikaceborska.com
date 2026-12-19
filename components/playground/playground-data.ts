@@ -1,3 +1,5 @@
+import { asset } from "./assets";
+
 // Photos for the collage. The reference build had 16 placeholder photos; each
 // live tile below has taken the place of one, so the collage keeps 16 tiles
 // in all and no photos are left. To add photos of your own, put them in
@@ -13,7 +15,7 @@ export const paletteImages: string[] = [
   "/playground/palette/fur-hat.webp",
   "/playground/palette/tent.webp",
   "/playground/palette/stripes.webp",
-];
+].map(asset);
 
 // What each collage cell can show: a photo, the live folder tile
 // (folder-tile.ts), the winking smiley logotype (logo-tile.ts), the spinning
@@ -50,7 +52,7 @@ export type PlaygroundTile =
   | { kind: "letters" };
 
 export const playgroundTiles: PlaygroundTile[] = [
-  ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src })),
+  ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src: asset(src) })),
   { kind: "folder" },
   { kind: "logo" },
   { kind: "camerall" },

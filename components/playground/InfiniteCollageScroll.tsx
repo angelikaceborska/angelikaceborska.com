@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import localFont from "next/font/local";
 import gsap from "gsap";
-import { paletteImages, playgroundImages, playgroundTiles as TILES } from "./playground-data";
+import { paletteImages, playgroundTiles as TILES } from "./playground-data";
 import type { PlaygroundTile } from "./playground-data";
+import { CSS_ASSETS, asset, warmAssets } from "./assets";
 import { FOLDER_ARTBOARD, createFolderTile, isFolderControl, pickFolderColor } from "./folder-tile";
 import { createFolderDemo } from "./folder-demo";
 import { createPaletteDemo } from "./palette-demo";
@@ -173,6 +174,23 @@ const GAP_RATIO = 0.12; // the least space between two tiles, × the base width
 // stays with whatever it started on, like a nested scroller: a page scroll
 // that carries the collage under the cursor keeps scrolling the page.
 const WHEEL_GESTURE_GAP_MS = 200;
+
+// ─── loading ─────────────────────────────────────────────────────────────────
+// A tile's image that fails is asked for again after each of these waits. A
+// stalled connection fails every request on it at once, after about 18s, and
+// the browser opens a new one, so the next try usually loads.
+const IMG_RETRY_MS = [1000, 3000, 10000];
+// The collage's own fonts, by the variable next/font sets on the collage
+// root, each with a face the tiles use. Warmed with the files (see assets.ts),
+// so a tile's text doesn't come in in a fallback face and then swap.
+const FONTS: [string, string][] = [
+  ["--font-onest", "500"],
+  ["--font-pw-archivo", "700"],
+  ["--font-pw-lora", "400"],
+  ["--font-pw-lora", "italic 400"],
+  ["--font-pw-inter", "400"],
+  ["--font-un-karla", "400"],
+];
 
 // ─── hash helpers ─────────────────────────────────────────────────────────────
 function hash2(x: number, y: number): number {
@@ -855,6 +873,23 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       }
     }
 
+    // The kinds of tile in the frame, built or not, whose files load first.
+    function kindsInView() {
+      const vw = root!.clientWidth;
+      const vh = root!.clientHeight;
+      const kinds = new Set<string>();
+      // A tile stays inside its cell, or its cell and the one below.
+      for (let ci = Math.floor(curX / CELL); ci <= Math.floor((curX + vw) / CELL); ci++) {
+        for (let cj = Math.floor(curY / CELL) - 1; cj <= Math.floor((curY + vh) / CELL); cj++) {
+          const it = itemFor(ci, cj, base, CELL, GAP);
+          if (it && it.x + it.w > curX && it.x < curX + vw && it.y + it.h > curY && it.y < curY + vh) {
+            kinds.add(TILES[it.tile].kind);
+          }
+        }
+      }
+      return kinds;
+    }
+
     // ── GSAP ticker ───────────────────────────────────────────────────────
     // Same lerp as the reference. When the pan hasn't moved since the last
     // drawn frame, the frame would come out identical, so it is skipped.
@@ -874,22 +909,81 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       render();
     };
 
-    // The ticker only runs while the collage is near the screen, and the
-    // photos and the pop-up's badge renderer are fetched on that first
-    // approach rather than at page load.
-    const preloads: HTMLImageElement[] = [];
+    // ── loading ───────────────────────────────────────────────────────────
+    // The tiles' files are warmed in the background (assets.ts): once the
+    // page has loaded and gone idle, or on the collage's first approach if
+    // that comes sooner (or the visitor saves data). The tiles on screen go
+    // first, then the files the stylesheets use, then the rest. A
+    // stylesheet's file is handed to it (its custom property set) once it
+    // has loaded.
+    const cssVar = new Map(Object.entries(CSS_ASSETS).map(([name, path]) => [path, name]));
+    let stopWarm: (() => void) | null = null;
+    const startWarm = () => {
+      if (stopWarm) return;
+      const showing = kindsInView();
+      const rank = (path: string) => (showing.has(path.split("/")[2]) ? 0 : cssVar.has(path) ? 1 : 2);
+      stopWarm = warmAssets(rank, (path) => {
+        const name = cssVar.get(path);
+        if (name) root.style.setProperty(name, `url("${asset(path)}")`);
+      });
+      const style = getComputedStyle(root);
+      for (const [variable, face] of FONTS) {
+        const family = style.getPropertyValue(variable).trim();
+        if (family) document.fonts.load(`${face} 16px ${family}`).catch(() => {});
+      }
+    };
+    let cancelIdle = () => {};
+    const onPageLoad = () => {
+      if ("requestIdleCallback" in window) {
+        const handle = window.requestIdleCallback(startWarm, { timeout: 3000 });
+        cancelIdle = () => window.cancelIdleCallback(handle);
+      } else {
+        const timer = setTimeout(startWarm, 1000);
+        cancelIdle = () => clearTimeout(timer);
+      }
+    };
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!saveData) {
+      if (document.readyState === "complete") onPageLoad();
+      else window.addEventListener("load", onPageLoad, { once: true });
+    }
+
+    // A tile's image that fails is asked for again (IMG_RETRY_MS). Error and
+    // load events don't bubble, so these listen as they come down.
+    const imgRetries = new WeakMap<HTMLImageElement, number>();
+    const retryTimers = new Set<ReturnType<typeof setTimeout>>();
+    const onImgError = (e: Event) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      const src = img.getAttribute("src");
+      const tries = imgRetries.get(img) ?? 0;
+      if (!src || tries >= IMG_RETRY_MS.length) return;
+      imgRetries.set(img, tries + 1);
+      const timer = setTimeout(() => {
+        retryTimers.delete(timer);
+        if (img.getAttribute("src") === src) img.src = src;
+      }, IMG_RETRY_MS[tries]);
+      retryTimers.add(timer);
+    };
+    const onImgLoad = (e: Event) => {
+      if (e.target instanceof HTMLImageElement) imgRetries.delete(e.target);
+    };
+    root.addEventListener("error", onImgError, true);
+    root.addEventListener("load", onImgLoad, true);
+
+    // The ticker only runs while the collage is near the screen. The pop-up's
+    // badge renderer is built on that first approach rather than at page
+    // load.
+    let approached = false;
     let running = false;
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[entries.length - 1];
         if (entry.isIntersecting && !running) {
-          if (preloads.length === 0) {
+          if (!approached) {
+            approached = true;
             popups.preload();
-            for (const src of playgroundImages) {
-              const img = new Image();
-              img.src = src;
-              preloads.push(img);
-            }
+            startWarm();
           }
           gsap.ticker.add(tick);
           running = true;
@@ -1058,6 +1152,13 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     return () => {
       gsap.ticker.remove(tick);
       io.disconnect();
+      stopWarm?.();
+      cancelIdle();
+      window.removeEventListener("load", onPageLoad);
+      root.removeEventListener("error", onImgError, true);
+      root.removeEventListener("load", onImgLoad, true);
+      for (const timer of retryTimers) clearTimeout(timer);
+      retryTimers.clear();
       folderDemo.destroy();
       logoWink.destroy();
       cameralls.destroy();

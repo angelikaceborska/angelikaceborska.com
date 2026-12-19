@@ -562,8 +562,8 @@
   width: 142px;
   height: 84.0011px;
   background: var(--jn-art);
-  -webkit-mask: url("/playground/journal/pen.svg") no-repeat 0 0 / 100% 100%;
-  mask: url("/playground/journal/pen.svg") no-repeat 0 0 / 100% 100%;
+  -webkit-mask: var(--pg-jn-pen, linear-gradient(transparent, transparent)) no-repeat 0 0 / 100% 100%;
+  mask: var(--pg-jn-pen, linear-gradient(transparent, transparent)) no-repeat 0 0 / 100% 100%;
   transform-origin: 0 0;
   opacity: 0;
   will-change: transform, opacity;

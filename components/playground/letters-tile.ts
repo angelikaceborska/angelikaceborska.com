@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { assetUrl } from "@/components/bar-chart/asset";
 import cursorImg from "@/components/bar-chart/icons/cursor.svg";
+import { asset } from "./assets";
 import "./LettersTile.css";
 
 // The letter reveal tile in the Playground collage: the words "Joys outside
@@ -60,7 +61,7 @@ const PHOTOS = [
   { photo: "surfer", doodles: ["wave", "fish"] },
   { photo: "beach-dance", doodles: ["jump", "footprints"] },
 ] as const;
-const photoSrc = (i: number) => `/playground/letters/${PHOTOS[i].photo}.webp`;
+const photoSrc = (i: number) => asset(`/playground/letters/${PHOTOS[i].photo}.webp`);
 
 const firstPhoto = () => Math.floor(Math.random() * PHOTOS.length);
 
@@ -95,7 +96,7 @@ const DOODLES: Record<DoodleName, { w: number; h: number }> = {
   footprints: { w: 267, h: 318 },
 };
 const DOODLE_SCALE = 0.7;
-const doodleSrc = (name: string) => `/playground/letters/doodles/${name}.webp`;
+const doodleSrc = (name: string) => asset(`/playground/letters/doodles/${name}.webp`);
 // Where the Figma frame's doodles are centred, on the artboard: top right and
 // bottom left, which is 12px lower, so the tallest (the palm tree) clears
 // the photo on "Joys".

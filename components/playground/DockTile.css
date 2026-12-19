@@ -19,7 +19,7 @@
    eight layers every frame. */
 
 .collage-dock {
-  --dk-glass: url(/playground/dock/glass-light.webp);
+  --dk-glass: var(--pg-dk-glass-light, none);
   /* The bar's Liquid Glass: its rim, lit at two corners, a sheen across its
      top and a glow inside its edge. */
   --dk-rim: rgb(255 255 255 / 0.3);
@@ -41,7 +41,7 @@
 
 @media (prefers-color-scheme: dark) {
   .collage-dock {
-    --dk-glass: url(/playground/dock/glass-dark.webp);
+    --dk-glass: var(--pg-dk-glass-dark, none);
     --dk-rim: rgb(255 255 255 / 0.1);
     --dk-rim-lit: rgb(255 255 255 / 0.5);
     --dk-sheen: rgb(255 255 255 / 0.08);
@@ -69,7 +69,7 @@
   padding-bottom: 24px;
   transform: scale(var(--dk-scale, 1));
   transform-origin: 0 0;
-  background: url(/playground/dock/wall.webp) 0 0 / 680px 425px no-repeat;
+  background: var(--pg-dk-wall, none) 0 0 / 680px 425px no-repeat;
   contain: layout;
 }
 

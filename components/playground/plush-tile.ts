@@ -1,3 +1,4 @@
+import { asset } from "./assets";
 import "./PlushTile.css";
 import type { PlushEngine } from "./plush/plush-engine";
 
@@ -14,7 +15,7 @@ import type { PlushEngine } from "./plush/plush-engine";
 // into view, and runs only while its tile is on screen. Without WebGPU, if it
 // fails, or with reduced motion, every copy keeps its still.
 
-const STILL = "/playground/plush/camera.webp";
+const STILL = asset("/playground/plush/camera.webp");
 // Share of the tile the plush's 14×14 avatar grid spans, centred, which leaves
 // it room to be pulled about.
 const FRAME = 0.6;

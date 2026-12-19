@@ -1,5 +1,6 @@
 import { assetUrl } from "@/components/bar-chart/asset";
 import cursorImg from "@/components/bar-chart/icons/cursor.svg";
+import { asset } from "./assets";
 import "./UnumTile.css";
 
 // The UNUM desktop tile in the Playground collage, from the Figma section
@@ -56,7 +57,7 @@ export const UNUM_PLUS = { x: 915.73, y: 272, size: 68 };
 const DIR = "/playground/unum";
 
 const img = (name: string, cls: string) =>
-  `<img class="${cls}" src="${DIR}/${name}" alt="" decoding="async" draggable="false">`;
+  `<img class="${cls}" src="${asset(`${DIR}/${name}`)}" alt="" decoding="async" draggable="false">`;
 
 // The boards that show: the right two columns of the first two rows. Those
 // in the second row show their header and the top row of photos only.
