@@ -1,0 +1,892 @@
+/* The Brand guidelines tile (brand-tile.ts): Camerall's brand portal, laid
+   out in its own px on a 1200 × 750 window and scaled to the tile by
+   --bp-scale. The sizes, colours and shadows are the portal's
+   (~/Camerall/brand/src). Its light and dark tokens are role tokens on .bp,
+   so the tile follows prefers-color-scheme, as the portal's Light and Dark
+   switch would. It is set in Inter (--font-pw-inter, loaded by the collage).
+   The portal's large text is Inter's display cut, which this file of Inter
+   doesn't have, so the cover's title, "Overview" and the Typography card's
+   letters are spaced closer, to the widths they have in the portal.
+
+   Everything the scenes move keeps will-change for good, so Safari never
+   moves it onto a layer and flattens it back as a scene starts and ends (the
+   bar chart's layer-churn stall). The portal's glass (the shutter and the
+   composer) is its fill and rim here, with no backdrop blur. */
+
+.collage-tile.collage-brand {
+  background: light-dark(#ececee, #0b0b0c);
+}
+
+.bp {
+  --bp-bg: light-dark(#ececee, #0b0b0c);
+  --bp-panel: light-dark(#f6f6f7, #141416);
+  --bp-surface: light-dark(#fff, #1b1b1e);
+  --bp-well: light-dark(#f0f0f2, #242428);
+  --bp-ink: light-dark(#111113, #f4f4f5);
+  --bp-muted: light-dark(#6e6e73, #8e8e93);
+  --bp-faint: light-dark(#a1a1a6, #75757b);
+  --bp-line: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.07));
+  --bp-raised: light-dark(#fff, #3a3a40);
+  --bp-ground: light-dark(#ececee, #303036);
+  --bp-shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 0.03), transparent),
+    0 12px 32px -18px light-dark(rgb(0 0 0 / 0.12), transparent),
+    0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.04));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1200px;
+  height: 750px;
+  overflow: hidden;
+  transform: scale(var(--bp-scale, 1));
+  transform-origin: 0 0;
+  contain: layout;
+  background: var(--bp-bg);
+  color: var(--bp-ink);
+  font-family: var(--font-pw-inter), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(.bp) img,
+:where(.bp) svg {
+  display: block;
+  max-width: none;
+}
+
+:where(.bp) p {
+  margin: 0;
+}
+
+/* ─── the sidebar ─────────────────────────────────────────────────────────── */
+.bp-side {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  width: 272px;
+  height: 726px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--bp-panel);
+  box-shadow: var(--bp-shadow);
+}
+
+.bp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 12px;
+}
+
+.bp-app {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  color: #000;
+}
+
+.bp-app-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.bp-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.bp-collapse {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--bp-muted);
+}
+
+.bp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  margin: 0 12px 8px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--bp-well);
+  color: var(--bp-faint);
+  font-size: 13px;
+}
+
+.bp-key {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--bp-line);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.bp-nav {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 4px 8px 0;
+}
+
+.bp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 1px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  letter-spacing: -0.012em;
+}
+
+.bp-row-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: color-mix(in srgb, var(--bp-ink) 45%, transparent);
+}
+
+.bp-row-title {
+  flex: 1;
+  color: color-mix(in srgb, var(--bp-ink) 75%, transparent);
+}
+
+.bp-count {
+  padding-right: 4px;
+  color: var(--bp-faint);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+/* The open chapter, on its pill. */
+.bp-row:first-child {
+  margin-bottom: 0;
+  background: var(--bp-raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+.bp-row:first-child .bp-row-icon {
+  color: var(--bp-ink);
+}
+
+.bp-row:first-child .bp-row-title {
+  color: var(--bp-ink);
+  font-weight: 500;
+}
+
+.bp-sections {
+  position: relative;
+  margin: 4px 0 5px 23px;
+  padding-left: 17px;
+  color: var(--bp-faint);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  line-height: 30px;
+}
+
+.bp-sections > span {
+  display: block;
+}
+
+.bp-sections::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 1px;
+  background: var(--bp-line);
+}
+
+/* The tick beside the section on show, and its name in ink: only the
+   Overview ever is, here. */
+.bp-tick {
+  position: absolute;
+  top: 7px;
+  left: -0.5px;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--bp-ink);
+  opacity: 0;
+  transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bp-tick + span {
+  transition: color 200ms ease;
+}
+
+.bp[data-view="overview"] .bp-tick {
+  opacity: 1;
+}
+
+.bp[data-view="overview"] .bp-tick + span {
+  color: var(--bp-ink);
+}
+
+.bp-foot {
+  flex: none;
+  padding: 12px;
+  border-top: 1px solid var(--bp-line);
+  background: var(--bp-panel);
+}
+
+.bp-theme {
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border-radius: 19px;
+  background: var(--bp-well);
+  color: var(--bp-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.bp-theme > span {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+}
+
+/* On the theme the page is in. */
+.bp-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 121px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--bp-raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.bp-light {
+  color: light-dark(#111113, #8e8e93);
+}
+
+.bp-dark {
+  color: light-dark(#6e6e73, #f4f4f5);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bp-thumb {
+    left: 124px;
+  }
+}
+
+/* ─── the page ────────────────────────────────────────────────────────────── */
+.bp-page {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.bp-cover {
+  position: absolute;
+  top: 12px;
+  left: 296px;
+  width: 892px;
+  height: 726px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #6fa3cb;
+  color: #fff;
+}
+
+.bp-sky {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.bp-cover-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent 50%, rgb(0 0 0 / 0.1));
+}
+
+.bp-cover-logo {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  width: 168px;
+}
+
+.bp-cover-title {
+  position: absolute;
+  bottom: 32px;
+  left: 32px;
+  font-size: 107.04px;
+  font-weight: 500;
+  letter-spacing: -0.093em;
+  line-height: 0.86;
+}
+
+.bp-title {
+  position: absolute;
+  top: 820.5px;
+  left: 308px;
+  font-size: 52.8px;
+  font-weight: 500;
+  letter-spacing: -0.086em;
+  line-height: 0.95;
+}
+
+.bp-card {
+  position: absolute;
+  width: 289.33px;
+  height: 226.8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--bp-surface);
+  box-shadow: var(--bp-shadow);
+}
+
+.bp-scene {
+  position: relative;
+  height: 170.27px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bp-ground);
+}
+
+/* The scenes are drawn on the portal's 305 × 190 stage. */
+.bp-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 305px;
+  height: 190px;
+  transform: scale(0.89617);
+  transform-origin: 0 0;
+}
+
+.bp-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 8px 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 22.5px;
+}
+
+.bp-label > span:last-child {
+  color: var(--bp-faint);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ─── Logo: the Camerall icon tile's icon (CamerallTile.css), sharp all the
+   way round, since its focus doesn't show at this size ───────────────────── */
+.bp-icon {
+  position: absolute;
+  top: 43px;
+  left: 100.5px;
+  width: 104px;
+  height: 104px;
+  perspective: 312px;
+  transform-style: preserve-3d;
+}
+
+.bp-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+  transform: scaleX(1) rotateY(91deg);
+  will-change: transform;
+}
+
+.bp-l {
+  left: 0;
+  transform-origin: 100% 50%;
+}
+
+.bp-r {
+  left: 50%;
+  background-position: 100% 0;
+  transform-origin: 0 50%;
+}
+
+.bp-half[data-face="black"] {
+  background-image: var(--pg-cl-black);
+}
+
+.bp-half[data-face="white"] {
+  background-image: var(--pg-cl-white);
+  transform: none;
+}
+
+.bp-half[data-face="sky"] {
+  background-image: var(--pg-bp-icon-sky);
+}
+
+/* ─── Colour ──────────────────────────────────────────────────────────────── */
+.bp-pill {
+  position: absolute;
+  inset: 75px 0;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.bp-pill > i {
+  flex: none;
+  width: 42.75px;
+  height: 40px;
+}
+
+.bp-pill > i:first-child {
+  border-radius: 20px 0 0 20px;
+}
+
+/* Rec is never narrower than this, so its end stays as round as at rest. */
+.bp-pill > i:last-child {
+  border-radius: 0 20px 20px 0;
+}
+
+/* ─── Typography ──────────────────────────────────────────────────────────── */
+.bp-family {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  color: light-dark(rgb(0 0 0 / 0.6), var(--bp-muted));
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.bp-family > p:first-child {
+  color: light-dark(#000, var(--bp-ink));
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 19px;
+}
+
+.bp-family > p:last-child {
+  margin-top: 2px;
+}
+
+.bp-reel {
+  position: absolute;
+  inset: 72px 0 0;
+  overflow: hidden;
+  color: light-dark(#000, var(--bp-ink));
+}
+
+/* The letters fade as they go under the text above: the ground, laid over
+   them, not a mask on them, which would be redrawn as they move. */
+.bp-reel::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  background: linear-gradient(var(--bp-ground), color-mix(in srgb, var(--bp-ground) 0%, transparent));
+}
+
+.bp-strip {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.bp-strip > p {
+  position: absolute;
+  left: 16px;
+  font-size: 100px;
+  letter-spacing: -0.07em;
+  line-height: 73px;
+  white-space: nowrap;
+}
+
+/* The capital, holding its place before the small letter. */
+.bp-strip b {
+  font-weight: inherit;
+  visibility: hidden;
+}
+
+.bp-italic {
+  transform: skewX(-9.4deg);
+  transform-origin: 0 82%;
+}
+
+/* ─── Imagery ─────────────────────────────────────────────────────────────── */
+.bp-stack {
+  position: absolute;
+  top: 0;
+  left: 15.79px;
+  width: 472px;
+  height: 328px;
+  transform: scale(0.579268);
+  transform-origin: 0 0;
+}
+
+.bp-photo {
+  position: absolute;
+  top: 59.19px;
+  left: 158px;
+  width: 156px;
+  height: 208px;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.1),
+    0 8px 18px -6px rgb(15 23 42 / 0.16);
+  transform-origin: 50% 364px;
+  will-change: transform;
+}
+
+/* ─── Agent character ─────────────────────────────────────────────────────── */
+.bp-stage[data-scene="agent"] {
+  background: light-dark(transparent, #303036);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bp-stage[data-scene="agent"] {
+    background: radial-gradient(circle 110px, #686872, #303036);
+  }
+}
+
+.bp-plush {
+  position: absolute;
+  top: 21px;
+  left: 78.5px;
+  width: 148px;
+  height: 148px;
+  will-change: transform;
+}
+
+/* ─── Voice ───────────────────────────────────────────────────────────────── */
+.bp-tag {
+  position: absolute;
+  height: 22px;
+  border-radius: 11px;
+  background: light-dark(#fff, #4a4a52);
+  color: light-dark(#0b0b0c, #f4f4f5);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bp-tag[data-hop] {
+  will-change: transform;
+}
+
+.bp-tag[data-hue] {
+  color: #0b0b0c;
+}
+
+.bp-tag[data-hue="rec"] {
+  background: #ff5845;
+}
+
+.bp-tag[data-hue="sky"] {
+  background: #7294d3;
+}
+
+.bp-tag[data-hue="mist"] {
+  background: #b1c7f0;
+}
+
+.bp-tag[data-hue="stage"] {
+  background: light-dark(#0b0b0c, #fbfbfb);
+  color: light-dark(#fbfbfb, #0b0b0c);
+}
+
+/* ─── Cases & stickers ────────────────────────────────────────────────────── */
+.bp-cases {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.bp-case {
+  position: absolute;
+  top: 53px;
+  left: calc(64px + var(--i) * 72px);
+  width: 64px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f7f7f7;
+}
+
+/* The five cases are one image, side by side. */
+.bp-case > img {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * -64px);
+  width: 320px;
+  height: 84px;
+}
+
+.bp-ring {
+  position: absolute;
+  top: 49.5px;
+  left: 204.5px;
+  width: 71px;
+  height: 91px;
+  border: 2px solid light-dark(#0b0b0c, var(--bp-ink));
+  border-radius: 17.5px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.bp-smiley {
+  position: absolute;
+  top: 91px;
+  left: 230px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ─── Motion & sound ──────────────────────────────────────────────────────── */
+.bp-shutter {
+  position: absolute;
+  top: 55px;
+  left: 112.5px;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #f7f7f7;
+  box-shadow:
+    0 8px 40px rgb(0 0 0 / 0.12),
+    inset 1px 1px 0.5px rgb(255 255 255 / 0.8),
+    inset -0.5px -0.5px 0.5px rgb(255 255 255 / 0.35);
+  will-change: transform;
+}
+
+.bp-shutter > * {
+  grid-area: 1 / 1;
+}
+
+.bp-shutter > i {
+  width: 69.33px;
+  height: 69.33px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.bp-shutter > img {
+  width: 64px;
+  height: 64px;
+}
+
+/* ─── Product ─────────────────────────────────────────────────────────────── */
+/* The glow swells from the bottom of the portal's own shape, 90px under the
+   stage. */
+.bp-glow {
+  position: absolute;
+  top: 60px;
+  left: -20px;
+  width: 345px;
+  height: 220px;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.bp-composer {
+  position: absolute;
+  top: 73px;
+  left: 76.5px;
+  display: flex;
+  gap: 4px;
+  width: 152px;
+  height: 44px;
+  padding: 6px;
+  border-radius: 22px;
+  background: #f7f7f7;
+  box-shadow:
+    0 8px 40px rgb(0 0 0 / 0.12),
+    inset 1px 1px 0.5px rgb(255 255 255 / 0.8),
+    inset -0.5px -0.5px 0.5px rgb(255 255 255 / 0.35);
+}
+
+.bp-composer > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.bp-composer > .bp-end {
+  background: #000;
+}
+
+/* ─── Applications ────────────────────────────────────────────────────────── */
+.bp-clouds {
+  position: absolute;
+  inset: 0;
+  width: 305px;
+  height: 190px;
+  will-change: transform;
+}
+
+.bp-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.05);
+}
+
+.bp-corner {
+  position: absolute;
+  top: 116px;
+  left: 0;
+  width: 126px;
+  height: 192px;
+  will-change: transform;
+}
+
+.bp-corner-r {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.bp-lips {
+  position: absolute;
+  top: 26.75px;
+  left: -25.26px;
+  width: 85px;
+  height: 85px;
+  transform: rotate(10deg);
+  will-change: transform;
+}
+
+.bp-star {
+  position: absolute;
+  top: 57.21px;
+  left: 245.21px;
+  width: 90.5px;
+  height: 90.5px;
+  transform: rotate(15deg);
+  will-change: transform;
+}
+
+.bp-halo {
+  position: absolute;
+  top: 17px;
+  left: 34.5px;
+  width: 236px;
+  height: 156px;
+  background: radial-gradient(
+    closest-side,
+    rgb(112 165 206 / 0.94) 0%,
+    rgb(112 165 206 / 0.935) 10%,
+    rgb(112 165 206 / 0.905) 20%,
+    rgb(112 165 206 / 0.84) 30%,
+    rgb(112 165 206 / 0.73) 40%,
+    rgb(112 165 206 / 0.58) 50%,
+    rgb(112 165 206 / 0.41) 60%,
+    rgb(112 165 206 / 0.25) 70%,
+    rgb(112 165 206 / 0.12) 80%,
+    rgb(112 165 206 / 0.04) 90%,
+    rgb(112 165 206 / 0) 100%
+  );
+}
+
+.bp-poster-logo {
+  position: absolute;
+  top: 79.67px;
+  left: 60.26px;
+  width: 184.48px;
+  height: 30.65px;
+  color: #fff;
+}
+
+/* ─── Downloads (brand/zip.ts) ────────────────────────────────────────────── */
+.bpz {
+  position: absolute;
+  top: 39px;
+  left: 79.5px;
+  overflow: visible;
+}
+
+.bpz-tab0 {
+  stop-color: light-dark(#e2e2e7, #5c5c64);
+}
+.bpz-tab1 {
+  stop-color: light-dark(#d9d9df, #505057);
+}
+.bpz-panel {
+  fill: light-dark(#fff, #43434a);
+  stroke: light-dark(#e3e3e7, #55555c);
+  stroke-width: 0.5;
+}
+.bpz-label {
+  fill: light-dark(#ececef, #5a5a62);
+}
+.bpz-seam {
+  fill: light-dark(#e2e2e6, #26262a);
+}
+.bpz-teeth {
+  fill: light-dark(#c3c3c8, #85858d);
+}
+.bpz-shade {
+  fill: rgb(15 23 42 / 0.09);
+}
+.bpz-sheet {
+  fill: light-dark(#fff, #6c6c75);
+  stroke: light-dark(#e2e2e6, #7c7c86);
+  stroke-width: 0.5;
+}
+.bpz-print {
+  fill: light-dark(#e4e4e8, #8e8e98);
+}
+
+/* ─── the demo's arrow (brand-demo.ts), as large on screen as on the dock ─── */
+.bp-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34.1px;
+  height: 53.6px;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: translate;
+  transition: opacity 200ms ease-out;
+}
+
+.bp-cursor[data-visible] {
+  opacity: 1;
+}

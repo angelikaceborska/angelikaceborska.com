@@ -1,0 +1,37 @@
+/* The IDT app icon tile (idt-tile.ts). The ground is the app's own light
+   paper, the room of the icon's film. In dark mode it is a deeper shade of
+   the icon's green housing, so the icon still stands out from it. The icon
+   is 62% of the tile, as large as the Camerall icon on its tile. It keeps
+   will-change for its dips and bounce (the bar chart's layer-churn stall). */
+
+.collage-tile.collage-idt {
+  background: light-dark(#fffbf2, #11150b);
+}
+
+.idt-icon {
+  position: absolute;
+  inset: 19%;
+  will-change: transform;
+}
+
+.idt-icon > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+/* The still gives way to the live icon once that has drawn. */
+.idt-icon > canvas {
+  opacity: 0;
+}
+
+.idt-icon[data-live] > canvas {
+  opacity: 1;
+}
+
+.idt-icon[data-live] > img {
+  visibility: hidden;
+}

@@ -1,8 +1,8 @@
 import { asset } from "./assets";
 
-// Photos for the collage. The reference build had 16 placeholder photos; each
-// live tile below has taken the place of one, so the collage keeps 16 tiles
-// in all and no photos are left. To add photos of your own, put them in
+// Photos for the collage. The reference build had 16 placeholder photos. The
+// first 16 live tiles below took their places, so no photos are left; the
+// Brand Guidelines portal and the IDT icon came on top, 18 tiles in all. To add photos of your own, put them in
 // public/playground/ and list them here as "/playground/…". Any number works:
 // each cell of the collage picks one by hash, never the same as a neighbour.
 export const playgroundImages: string[] = [];
@@ -27,9 +27,9 @@ export const paletteImages: string[] = [
 // the Celebrate button that throws confetti (confetti-tile.ts), the Daily
 // Me Plus paywall (paywall-tile.ts), the "Keep editing with Plus" pop-up
 // (popup-tile.ts), the Daily Me Journal screen (journal-tile.ts), the UNUM
-// desktop with its quick-action menu (unum-tile.ts) or the "Joys outside
-// work" letter reveal (letters-tile.ts). Each cell
-// picks one by hash, never the same as a neighbour's (InfiniteCollageScroll,
+// desktop with its quick-action menu (unum-tile.ts), the "Joys outside
+// work" letter reveal (letters-tile.ts), Camerall's Brand Guidelines portal
+// (brand-tile.ts) or the IDT app icon (idt-tile.ts). Each cell picks one by hash, never the same as a neighbour's (InfiniteCollageScroll,
 // tileAt), so each live tile turns up about as often as any one photo; the
 // paywall and the journal, which take two cells, a little less often.
 export type PlaygroundTile =
@@ -49,7 +49,9 @@ export type PlaygroundTile =
   | { kind: "popup" }
   | { kind: "journal" }
   | { kind: "unum" }
-  | { kind: "letters" };
+  | { kind: "letters" }
+  | { kind: "brand" }
+  | { kind: "idt" };
 
 export const playgroundTiles: PlaygroundTile[] = [
   ...playgroundImages.map((src): PlaygroundTile => ({ kind: "image", src: asset(src) })),
@@ -69,4 +71,6 @@ export const playgroundTiles: PlaygroundTile[] = [
   { kind: "journal" },
   { kind: "unum" },
   { kind: "letters" },
+  { kind: "brand" },
+  { kind: "idt" },
 ];

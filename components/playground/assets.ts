@@ -38,6 +38,7 @@ export const CSS_ASSETS: Record<string, string> = {
   "--pg-cl-blue": "/playground/camerall/blue.webp",
   "--pg-cl-blue-1": "/playground/camerall/blue-1.webp",
   "--pg-cl-blue-2": "/playground/camerall/blue-2.webp",
+  "--pg-bp-icon-sky": "/playground/brand/sky.webp", // BrandTile.css
   "--pg-dk-wall": "/playground/dock/wall.webp", // DockTile.css
   "--pg-dk-glass-light": "/playground/dock/glass-light.webp",
   "--pg-dk-glass-dark": "/playground/dock/glass-dark.webp",

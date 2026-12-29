@@ -177,8 +177,10 @@ function track(knots: [number, number][], blurs: [number, number][], side: numbe
   return { turn, blur1, blur2 };
 }
 
-// Every half's track, face by face: [left, right].
-const TRACKS = FACES.map((_, k) => [
+// Every half's track, face by face: [left, right]. The brand portal tile's
+// Logo card spins the same icon (brand-tile.ts).
+export const CAMERALL_CYCLE_MS = CYCLE_MS;
+export const CAMERALL_TRACKS = FACES.map((_, k) => [
   track(LEFT, LEFT_BLUR, 1, k * STEP_MS),
   track(RIGHT, RIGHT_BLUR, -1, k * STEP_MS),
 ]);
@@ -243,7 +245,7 @@ export function createCamerallTiles(): CamerallTiles {
       const anims: Animation[] = [];
       const halves = tile.querySelectorAll<HTMLElement>(".cl-half");
       halves.forEach((el, i) => {
-        const t = TRACKS[Math.floor(i / 2)][i % 2];
+        const t = CAMERALL_TRACKS[Math.floor(i / 2)][i % 2];
         const timing = { duration: CYCLE_MS, iterations: Infinity };
         const turn = el.animate(t.turn, timing);
         const blur1 = el.querySelector(".cl-b1")!.animate(t.blur1, timing);

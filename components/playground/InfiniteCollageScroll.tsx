@@ -17,6 +17,7 @@ import { createPopupDemo } from "./popup-demo";
 import { createJournalDemo } from "./journal-demo";
 import { createUnumDemo } from "./unum-demo";
 import { createLettersDemo } from "./letters-demo";
+import { createBrandDemo } from "./brand-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
 import { CAMERALL_ARTBOARD, createCamerallTile, createCamerallTiles } from "./camerall-tile";
 import { createPlushStage, createPlushTile } from "./plush-tile";
@@ -44,6 +45,8 @@ import { POPUP_ARTBOARD, POPUP_ASPECT, createPopupTile, createPopupTiles, isPopu
 import { JOURNAL_ARTBOARD, JOURNAL_ASPECT, createJournalTile, createJournalTiles } from "./journal-tile";
 import { UNUM_ARTBOARD, UNUM_ASPECT, createUnumTile, createUnumTiles, isUnumControl } from "./unum-tile";
 import { LETTERS_ARTBOARD, LETTERS_ASPECT, createLettersTile, createLettersTiles } from "./letters-tile";
+import { BRAND_ARTBOARD, BRAND_ASPECT, createBrandTile, createBrandTiles } from "./brand-tile";
+import { createIdtTile, createIdtTiles } from "./idt-tile";
 import "./InfiniteCollageScroll.css";
 
 // The collage's fonts ship with the site, as in ChartDemoCard.tsx: the files
@@ -63,7 +66,8 @@ const onest = localFont({
 // headline and Inter for the rest. Scoped the same way (read in
 // PaywallTile.css), and not preloaded either. The journal, from the same
 // app, uses them too, with Archivo Regular and Medium and Lora Regular as
-// well (JournalTile.css).
+// well (JournalTile.css). The pop-up and the Brand Guidelines portal are set
+// in this Inter too.
 const paywallArchivo = localFont({
   src: "../../app/fonts/Archivo-Latin.woff2",
   weight: "100 900",
@@ -155,10 +159,16 @@ const JOURNAL_WIDTH = 1.3;
 // The UNUM desktop tile is square like its Figma frame, as wide as the dock,
 // so the menu's cards read and the plus stays clickable.
 const UNUM_WIDTH = 1.65;
-// The letter reveal tile is the widest of all, as wide as a cell allows with
+// The letter reveal tile is as wide as a cell allows with
 // the gap (CELL_RATIO − GAP_RATIO, 1.98), so "Joys outside work" is large
 // enough to point at one "o" at a time.
 const LETTERS_WIDTH = 1.98;
+// The Brand Guidelines tile is a desktop dashboard (1200 × 750), wider than
+// any other, so its cards can be told apart. It is too wide for one cell, so
+// it takes the cell to its right as well.
+const BRAND_WIDTH = 2.4;
+// The IDT icon tile is square like the Camerall icon's, at the base width.
+const IDT_WIDTH = 1.0;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -166,7 +176,8 @@ const LETTERS_WIDTH = 1.98;
 // every tile stays GAP_RATIO of the base width inside its own cell (half the
 // gap on each side), so no two tiles come closer than that: big tiles stray
 // less, and small ones as far as in the reference. A tile too tall for one
-// cell (the paywall, the journal) takes the cell below as well.
+// cell (the paywall, the journal) takes the cell below as well, and one too
+// wide for one cell (the Brand Guidelines portal) the cell to its right.
 const JITTER = 0.3; // the reference's: ±0.3 of the cell from its middle
 const GAP_RATIO = 0.12; // the least space between two tiles, × the base width
 
@@ -228,25 +239,29 @@ const SHAPES: Record<Exclude<PlaygroundTile["kind"], "image">, { w: number; aspe
   journal: { w: JOURNAL_WIDTH, aspect: JOURNAL_ASPECT },
   unum: { w: UNUM_WIDTH, aspect: UNUM_ASPECT },
   letters: { w: LETTERS_WIDTH, aspect: LETTERS_ASPECT },
+  brand: { w: BRAND_WIDTH, aspect: BRAND_ASPECT },
+  idt: { w: IDT_WIDTH, aspect: 1 },
 };
 
 // Whether each tile can be too tall for one cell, so that it reaches into the
-// cell below: the paywall and the journal always are, and a photo can be.
-const MAY_BE_TALL = TILES.map((t) => {
-  const most =
-    t.kind === "image" ? Math.max(...WIDTHS) * Math.max(...ASPECTS) : SHAPES[t.kind].w * SHAPES[t.kind].aspect;
-  return most > CELL_RATIO - GAP_RATIO;
-});
+// cell below (the paywall and the journal always are, and a photo can be), or
+// too wide for one, so that it reaches into the cell to its right (the Brand
+// Guidelines portal).
+const mostWide = (t: PlaygroundTile) => (t.kind === "image" ? Math.max(...WIDTHS) : SHAPES[t.kind].w);
+const mostTall = (t: PlaygroundTile) => mostWide(t) * (t.kind === "image" ? Math.max(...ASPECTS) : SHAPES[t.kind].aspect);
+const MAY_BE_TALL = TILES.map((t) => mostTall(t) > CELL_RATIO - GAP_RATIO);
+const MAY_BE_WIDE = TILES.map((t) => mostWide(t) > CELL_RATIO - GAP_RATIO);
 
 // ─── no two alike side by side ───────────────────────────────────────────────
 // A cell shows its hash's first choice of tile, unless a neighbour already
 // shows that one; then it takes its next choice, and so on. "Already" follows
-// a fixed order over the cells, by class (ci mod 2, cj mod 3): a cell looks
+// a fixed order over the cells, by class (ci mod 3, cj mod 3): a cell looks
 // only at neighbours of an earlier class, which have decided before it, so
-// every lookup ends within six classes, wherever the collage is. Neighbours
+// every lookup ends within nine classes, wherever the collage is. Neighbours
 // are the eight cells round a cell. A tile that can be tall reaches into the
-// cell below, so for it the cells two rows up and down count too; the classes
-// keep every cell within a column and two rows of another apart.
+// cell below, so for it the cells two rows up and down count too, and for one
+// that can be wide, the cells two columns across. The classes keep every cell
+// within two columns and two rows of another apart.
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const tileCache = new Map<number, number>();
 
@@ -258,16 +273,17 @@ function tileAt(ci: number, cj: number): number {
 
   const N = TILES.length;
   const seed = hash2(ci, cj);
-  const cls = mod(ci, 2) + 2 * mod(cj, 3);
+  const cls = mod(ci, 3) + 3 * mod(cj, 3);
   const taken = new Set<number>();
   for (let dj = -2; dj <= 2; dj++) {
-    for (let di = -1; di <= 1; di++) {
-      if (di === 0 && dj === 0) continue;
+    for (let di = -2; di <= 2; di++) {
+      // Two away both ways is out of every tile's reach.
+      if ((di === 0 && dj === 0) || (Math.abs(di) === 2 && Math.abs(dj) === 2)) continue;
       const ni = ci + di;
       const nj = cj + dj;
-      if (mod(ni, 2) + 2 * mod(nj, 3) >= cls) continue;
+      if (mod(ni, 3) + 3 * mod(nj, 3) >= cls) continue;
       const t = tileAt(ni, nj);
-      if (Math.abs(dj) <= 1 || MAY_BE_TALL[t]) taken.add(t);
+      if ((Math.abs(dj) <= 1 || MAY_BE_TALL[t]) && (Math.abs(di) <= 1 || MAY_BE_WIDE[t])) taken.add(t);
     }
   }
 
@@ -301,31 +317,47 @@ function pick(ci: number, cj: number, base: number) {
   return { w, h, tile, lg: wMul >= 1.3, variant: r(6), jx, jy };
 }
 
-// Whether a cell's tile is too tall for it, so it takes the cell below too.
-function tall(ci: number, cj: number, base: number, CELL: number, GAP: number) {
+// Whether a cell holds a wide tile that shows, and so covers the cell to its
+// right. Wide tiles come first: one shows unless the one to its left already
+// covers its cell.
+function wideShows(ci: number, cj: number, base: number, CELL: number, GAP: number): boolean {
   const p = pick(ci, cj, base);
-  return !!p && p.h > CELL - GAP;
+  return !!p && p.w > CELL - GAP && !wideShows(ci - 1, cj, base, CELL, GAP);
 }
 
+// Whether a wide tile that shows takes a cell, as its own or its second.
+const underWide = (ci: number, cj: number, base: number, CELL: number, GAP: number) =>
+  wideShows(ci, cj, base, CELL, GAP) || wideShows(ci - 1, cj, base, CELL, GAP);
+
 // Whether a cell holds a tall tile that shows, and so covers the cell below.
-// Down a column, a tall tile shows unless the one above it covers its cell:
-// in a run of tall picks, the first shows, the second is covered, and so on.
-function covers(ci: number, cj: number, base: number, CELL: number, GAP: number) {
-  let k = 0;
-  while (k < 64 && tall(ci, cj - k, base, CELL, GAP)) k++;
-  return k % 2 === 1;
+// It shows unless a wide tile takes one of its two cells, or the tall tile
+// above already covers its own: in a run of tall picks down a column, the
+// first shows, the second is covered, and so on.
+function tallShows(ci: number, cj: number, base: number, CELL: number, GAP: number): boolean {
+  const p = pick(ci, cj, base);
+  return (
+    !!p &&
+    p.h > CELL - GAP &&
+    !underWide(ci, cj, base, CELL, GAP) &&
+    !underWide(ci, cj + 1, base, CELL, GAP) &&
+    !tallShows(ci, cj - 1, base, CELL, GAP)
+  );
 }
 
 function itemFor(ci: number, cj: number, base: number, CELL: number, GAP: number): TileItem | null {
-  if (covers(ci, cj - 1, base, CELL, GAP)) return null;
   const p = pick(ci, cj, base);
   if (!p) return null;
-  // The rows it takes, and how far it can stray in them, keeping half the
-  // gap inside its cells. No tile is wider than a cell.
+  // The columns and rows it takes. A cell that another tile reaches into
+  // shows nothing of its own, and nor does a tall one with no room below.
+  const cols = p.w > CELL - GAP ? 2 : 1;
   const rows = p.h > CELL - GAP ? 2 : 1;
-  const sx = Math.min(JITTER * CELL, Math.max(0, (CELL - GAP - p.w) / 2));
+  if (cols === 2 && !wideShows(ci, cj, base, CELL, GAP)) return null;
+  if (rows === 2 && !tallShows(ci, cj, base, CELL, GAP)) return null;
+  if (wideShows(ci - 1, cj, base, CELL, GAP) || tallShows(ci, cj - 1, base, CELL, GAP)) return null;
+  // How far it can stray in them, keeping half the gap inside its cells.
+  const sx = Math.min(JITTER * CELL, Math.max(0, (cols * CELL - GAP - p.w) / 2));
   const sy = Math.min(JITTER * CELL, Math.max(0, (rows * CELL - GAP - p.h) / 2));
-  const cx = (ci + 0.5) * CELL + p.jx * 2 * sx;
+  const cx = (ci + cols / 2) * CELL + p.jx * 2 * sx;
   const cy = (cj + rows / 2) * CELL + p.jy * 2 * sy;
   return {
     x: Math.round(cx - p.w / 2),
@@ -487,8 +519,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
     // docks, posters, carts, hearts, confetti, paywalls, pop-ups, journals,
-    // UNUM desktops and letter reveals are pooled apart, since their insides
-    // differ.
+    // UNUM desktops, letter reveals, brand portals and IDT icons are pooled
+    // apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -507,6 +539,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeJournals: HTMLDivElement[] = [];
     const freeUnums: HTMLDivElement[] = [];
     const freeLetters: HTMLDivElement[] = [];
+    const freeBrands: HTMLDivElement[] = [];
+    const freeIdts: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -532,7 +566,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // blurred studio from their plus (unum-tile.ts), on a cursor loop too
     // (unum-demo.ts). Letter reveals pop a photo up out of the "o" under the
     // pointer as the letters around it move apart (letters-tile.ts), on a
-    // cursor loop too (letters-demo.ts).
+    // cursor loop too (letters-demo.ts). Brand Guidelines portals play each
+    // card's scene under the pointer (brand-tile.ts), on a cursor loop that
+    // goes round the page (brand-demo.ts), and IDT icons on screen flip
+    // through the same match together (idt-tile.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -558,9 +595,35 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const unumDemo = createUnumDemo();
     const letters = createLettersTiles();
     const lettersDemo = createLettersDemo(letters);
+    const brands = createBrandTiles();
+    const brandDemo = createBrandDemo(brands);
+    const idts = createIdtTiles();
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
+      if (tile.kind === "brand") {
+        let el = freeBrands.pop();
+        if (!el) {
+          el = createBrandTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--bp-scale:${item.w / BRAND_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        brands.attach(el);
+        brandDemo.attach(el);
+        return el;
+      }
+      if (tile.kind === "idt") {
+        let el = freeIdts.pop();
+        if (!el) {
+          el = createIdtTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px`;
+        el.toggleAttribute("data-lg", item.lg);
+        idts.attach(el);
+        return el;
+      }
       if (tile.kind === "letters") {
         let el = freeLetters.pop();
         if (!el) {
@@ -824,6 +887,13 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         lettersDemo.detach(el);
         letters.detach(el);
         freeLetters.push(el);
+      } else if (el.dataset.kind === "brand") {
+        brandDemo.detach(el);
+        brands.detach(el);
+        freeBrands.push(el);
+      } else if (el.dataset.kind === "idt") {
+        idts.detach(el);
+        freeIdts.push(el);
       } else {
         free.push(el);
       }
@@ -878,8 +948,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       const vw = root!.clientWidth;
       const vh = root!.clientHeight;
       const kinds = new Set<string>();
-      // A tile stays inside its cell, or its cell and the one below.
-      for (let ci = Math.floor(curX / CELL); ci <= Math.floor((curX + vw) / CELL); ci++) {
+      // A tile stays inside its cell, or its cell and the one below or to
+      // the right.
+      for (let ci = Math.floor(curX / CELL) - 1; ci <= Math.floor((curX + vw) / CELL); ci++) {
         for (let cj = Math.floor(curY / CELL) - 1; cj <= Math.floor((curY + vh) / CELL); cj++) {
           const it = itemFor(ci, cj, base, CELL, GAP);
           if (it && it.x + it.w > curX && it.x < curX + vw && it.y + it.h > curY && it.y < curY + vh) {
@@ -1184,6 +1255,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       unums.destroy();
       lettersDemo.destroy();
       letters.destroy();
+      brandDemo.destroy();
+      brands.destroy();
+      idts.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -1230,6 +1304,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeUnums.length = 0;
       for (const el of freeLetters) el.remove();
       freeLetters.length = 0;
+      for (const el of freeBrands) el.remove();
+      freeBrands.length = 0;
+      for (const el of freeIdts) el.remove();
+      freeIdts.length = 0;
     };
   }, []);
 
