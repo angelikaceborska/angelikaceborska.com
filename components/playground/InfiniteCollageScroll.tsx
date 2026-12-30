@@ -101,17 +101,19 @@ const unumKarla = localFont({
 // ─── motion: verbatim from the reference, don't retune ───────────────────────
 const EASE_FACTOR = 0.09; // lerp factor per frame
 const FLING_MULT = 14; // inertia multiplier on drag release
-const CELL_RATIO = 2.1; // world-cell pitch ÷ base tile width
+const CELL_RATIO = 2.1; // the reference's cell pitch ÷ base tile width (ours is wider: GAP_RATIO)
 const BASE_MIN = 150; // minimum base tile width (px)
 const BASE_MAX = 260; // maximum base tile width (px)
 const BASE_VP_RATIO = 0.24; // base = min(vw,vh) × this
-const INIT_X = 2444; // opening pan X (fills frame evenly)
-const INIT_Y = 47; // opening pan Y
+// The opening pan isn't the reference's (2444, 47): with our wider gaps that
+// left the tiles at the frame's left edge just out of sight.
+const INIT_X = 2325; // opening pan X (fills frame evenly)
+const INIT_Y = 80; // opening pan Y
 // Angelika's, not the reference's: tiles (and the cells and gaps with them)
 // are this much larger than the reference's base. Only the viewport ratio and
 // the maximum grow, so on a phone, where the base is already at BASE_MIN and a
-// wide tile spans most of the frame, nothing changes. The opening pan grows
-// with the base, so the collage opens on the same tiles as before.
+// wide tile spans most of the frame, their size doesn't change. The opening
+// pan grows with the cells, so the collage opens on the same tiles as before.
 const TILE_SCALE = 1.15;
 const WIDTHS = [0.68, 0.9, 1.0, 1.0, 1.3, 1.65];
 const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
@@ -160,8 +162,8 @@ const JOURNAL_WIDTH = 1.3;
 // so the menu's cards read and the plus stays clickable.
 const UNUM_WIDTH = 1.65;
 // The letter reveal tile is as wide as a cell allows with
-// the gap (CELL_RATIO − GAP_RATIO, 1.98), so "Joys outside work" is large
-// enough to point at one "o" at a time.
+// the gap (ROOM_RATIO), so "Joys outside work" is large enough to point at
+// one "o" at a time.
 const LETTERS_WIDTH = 1.98;
 // The Brand Guidelines tile is a desktop dashboard (1200 × 750), wider than
 // any other, so its cards can be told apart. It is too wide for one cell, so
@@ -179,7 +181,11 @@ const IDT_WIDTH = 1.0;
 // cell (the paywall, the journal) takes the cell below as well, and one too
 // wide for one cell (the Brand Guidelines portal) the cell to its right.
 const JITTER = 0.3; // the reference's: ±0.3 of the cell from its middle
-const GAP_RATIO = 0.12; // the least space between two tiles, × the base width
+// Both × the base width. A cell is the room for its tile plus the gap, so a
+// wider gap moves the tiles apart and changes nothing else: every cell keeps
+// its tile, at the same size.
+const ROOM_RATIO = 1.98; // the most of a cell a tile can fill
+const GAP_RATIO = 0.3; // the least space between two tiles
 
 // Wheel events closer together than this belong to one gesture. A gesture
 // stays with whatever it started on, like a nested scroller: a page scroll
@@ -249,8 +255,8 @@ const SHAPES: Record<Exclude<PlaygroundTile["kind"], "image">, { w: number; aspe
 // Guidelines portal).
 const mostWide = (t: PlaygroundTile) => (t.kind === "image" ? Math.max(...WIDTHS) : SHAPES[t.kind].w);
 const mostTall = (t: PlaygroundTile) => mostWide(t) * (t.kind === "image" ? Math.max(...ASPECTS) : SHAPES[t.kind].aspect);
-const MAY_BE_TALL = TILES.map((t) => mostTall(t) > CELL_RATIO - GAP_RATIO);
-const MAY_BE_WIDE = TILES.map((t) => mostWide(t) > CELL_RATIO - GAP_RATIO);
+const MAY_BE_TALL = TILES.map((t) => mostTall(t) > ROOM_RATIO);
+const MAY_BE_WIDE = TILES.map((t) => mostWide(t) > ROOM_RATIO);
 
 // ─── no two alike side by side ───────────────────────────────────────────────
 // A cell shows its hash's first choice of tile, unless a neighbour already
@@ -502,7 +508,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     let base = 0;
     let CELL = 0;
     let GAP = 0;
-    // The base against the reference's, for the opening pan.
+    // The cells against the reference's, for the opening pan.
     let zoom = 1;
 
     function measure() {
@@ -511,9 +517,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       const fit = Math.min(vw, vh) * BASE_VP_RATIO;
       const reference = Math.max(BASE_MIN, Math.min(BASE_MAX, fit));
       base = Math.round(Math.max(BASE_MIN, Math.min(BASE_MAX * TILE_SCALE, fit * TILE_SCALE)));
-      zoom = base / reference;
-      CELL = Math.round(base * CELL_RATIO);
       GAP = Math.round(base * GAP_RATIO);
+      // Rounded apart, so a tile as wide as the room always fits its cell.
+      CELL = Math.round(base * ROOM_RATIO) + GAP;
+      zoom = CELL / (reference * CELL_RATIO);
     }
 
     // ── virtualized tile pool ──────────────────────────────────────────────
