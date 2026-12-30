@@ -23,11 +23,16 @@ const MARKUP = `
   <div class="pl-part pl-smile">${SVG(`<path d="M44 77A28 28 0 0 0 100 77"/>`)}</div>
 </div>`;
 
+// Where a click on the tile goes. The collage opens it in a new tab (see
+// "links" in InfiniteCollageScroll.tsx).
+const LOGO_URL = "https://canary.design";
+
 // A tile for the collage's pool. The collage sets its size.
 export function createLogoTile(): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "collage-tile collage-logo";
   el.dataset.kind = "logo";
+  el.dataset.href = LOGO_URL;
   el.innerHTML = MARKUP;
   return el;
 }

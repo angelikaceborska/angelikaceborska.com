@@ -191,6 +191,9 @@ const GAP_RATIO = 0.3; // the least space between two tiles
 // stays with whatever it started on, like a nested scroller: a page scroll
 // that carries the collage under the cursor keeps scrolling the page.
 const WHEEL_GESTURE_GAP_MS = 200;
+// A press on a linked tile that moves this far (px) is a drag, not a click,
+// as on the paywall and the journal.
+const CLICK_SLOP = 8;
 
 // ─── loading ─────────────────────────────────────────────────────────────────
 // A tile's image that fails is asked for again after each of these waits. A
@@ -1107,9 +1110,13 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     let lastY = 0;
     let velX = 0;
     let velY = 0;
+    // The press on a linked tile, until it moves too far to be a click.
+    let linkPress: { href: string; x: number; y: number } | null = null;
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      const href = e.target instanceof Element && e.target.closest<HTMLElement>("[data-href]")?.dataset.href;
+      linkPress = href ? { href, x: e.clientX, y: e.clientY } : null;
       // A press on a folder's colour dot, a palette's refresh button, a dock
       // icon, a cart's buttons, the Celebrate button, a pop-up's buttons or
       // an UNUM desktop's plus and menu cards is a click, not a drag:
@@ -1134,6 +1141,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging) return;
+      if (linkPress && Math.hypot(e.clientX - linkPress.x, e.clientY - linkPress.y) >= CLICK_SLOP) linkPress = null;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -1149,6 +1157,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const endDrag = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
+      if (e.type === "pointercancel") linkPress = null;
       root.style.cursor = "grab";
       if (root.hasPointerCapture(e.pointerId)) {
         root.releasePointerCapture(e.pointerId);
@@ -1166,10 +1175,19 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     root.addEventListener("pointerup", endDrag);
     root.addEventListener("pointercancel", endDrag);
 
-    // ── folder colour dots, palette refresh buttons ──────────────────────
+    // ── folder colour dots, palette refresh buttons, links ───────────────
+    // A linked tile (`data-href`: the smiley logotype) opens in a new tab, so
+    // the portfolio stays where it was. The press is captured for the drag, so
+    // its click lands on the root, not the tile: the link is the one the press
+    // started on, and a link element in the tile would never be clicked. It
+    // waits for the click because every browser lets a click open a tab. Only
+    // a visitor's own click counts: the demos' click()s come up here too.
     const onClick = (e: MouseEvent) => {
       pickFolderColor(root, e.target);
       palettes.regenerate(e.target);
+      if (!e.isTrusted) return;
+      if (linkPress) window.open(linkPress.href, "_blank", "noopener,noreferrer");
+      linkPress = null;
     };
     root.addEventListener("click", onClick);
 

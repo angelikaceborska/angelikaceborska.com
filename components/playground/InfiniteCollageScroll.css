@@ -36,6 +36,11 @@
   will-change: transform;
 }
 
+/* A tile that opens a link when clicked (the smiley logotype). */
+.collage-tile[data-href] {
+  cursor: pointer;
+}
+
 .collage-tile > img {
   display: block;
   width: 100%;
