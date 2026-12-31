@@ -16,6 +16,7 @@ import { createPaywallDemo } from "./paywall-demo";
 import { createPopupDemo } from "./popup-demo";
 import { createJournalDemo } from "./journal-demo";
 import { createUnumDemo } from "./unum-demo";
+import { createCopassDemo } from "./copass-demo";
 import { createLettersDemo } from "./letters-demo";
 import { createBrandDemo } from "./brand-demo";
 import { createLogoTile, createLogoWink } from "./logo-tile";
@@ -47,6 +48,7 @@ import { UNUM_ARTBOARD, UNUM_ASPECT, createUnumTile, createUnumTiles, isUnumCont
 import { LETTERS_ARTBOARD, LETTERS_ASPECT, createLettersTile, createLettersTiles } from "./letters-tile";
 import { BRAND_ARTBOARD, BRAND_ASPECT, createBrandTile, createBrandTiles } from "./brand-tile";
 import { createIdtTile, createIdtTiles } from "./idt-tile";
+import { COPASS_ARTBOARD, COPASS_ASPECT, createCopassTile, createCopassTiles, isCopassControl } from "./copass-tile";
 import "./InfiniteCollageScroll.css";
 
 // The collage's fonts ship with the site, as in ChartDemoCard.tsx: the files
@@ -105,15 +107,16 @@ const CELL_RATIO = 2.1; // the reference's cell pitch ÷ base tile width (ours i
 const BASE_MIN = 150; // minimum base tile width (px)
 const BASE_MAX = 260; // maximum base tile width (px)
 const BASE_VP_RATIO = 0.24; // base = min(vw,vh) × this
-// The opening pan isn't the reference's (2444, 47): with our wider gaps that
-// left the tiles at the frame's left edge just out of sight.
-const INIT_X = 2325; // opening pan X (fills frame evenly)
-const INIT_Y = 80; // opening pan Y
+// The opening pan isn't the reference's (2444, 47): the tiles there change with
+// the number of tiles. This one opens on the Copass ID sign-up, whole at every
+// frame size, with the folder under it or the dock beside it.
+const INIT_X = 335; // opening pan X
+const INIT_Y = 965; // opening pan Y
 // Angelika's, not the reference's: tiles (and the cells and gaps with them)
 // are this much larger than the reference's base. Only the viewport ratio and
 // the maximum grow, so on a phone, where the base is already at BASE_MIN and a
 // wide tile spans most of the frame, their size doesn't change. The opening
-// pan grows with the cells, so the collage opens on the same tiles as before.
+// pan grows with the cells.
 const TILE_SCALE = 1.15;
 const WIDTHS = [0.68, 0.9, 1.0, 1.0, 1.3, 1.65];
 const ASPECTS = [0.7, 0.82, 1.0, 1.0, 1.18, 1.4];
@@ -171,6 +174,10 @@ const LETTERS_WIDTH = 1.98;
 const BRAND_WIDTH = 2.4;
 // The IDT icon tile is square like the Camerall icon's, at the base width.
 const IDT_WIDTH = 1.0;
+// The Copass ID tile is a tall crop of a desktop window (640 × 836), as wide
+// as it can be and still fit one cell's height, so the card can be read and
+// signed.
+const COPASS_WIDTH = 1.5;
 
 // ─── layout: tiles never overlap ─────────────────────────────────────────────
 // The reference scatters each tile about its cell's middle by up to JITTER of
@@ -250,6 +257,7 @@ const SHAPES: Record<Exclude<PlaygroundTile["kind"], "image">, { w: number; aspe
   letters: { w: LETTERS_WIDTH, aspect: LETTERS_ASPECT },
   brand: { w: BRAND_WIDTH, aspect: BRAND_ASPECT },
   idt: { w: IDT_WIDTH, aspect: 1 },
+  copass: { w: COPASS_WIDTH, aspect: COPASS_ASPECT },
 };
 
 // Whether each tile can be too tall for one cell, so that it reaches into the
@@ -529,8 +537,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // ── virtualized tile pool ──────────────────────────────────────────────
     // Photos, folders, logos, Camerall icons, plushes, palettes, lanyards,
     // docks, posters, carts, hearts, confetti, paywalls, pop-ups, journals,
-    // UNUM desktops, letter reveals, brand portals and IDT icons are pooled
-    // apart, since their insides differ.
+    // UNUM desktops, letter reveals, brand portals, IDT icons and Copass ID
+    // sign-ups are pooled apart, since their insides differ.
     const active = new Map<string, HTMLDivElement>();
     const free: HTMLDivElement[] = [];
     const freeFolders: HTMLDivElement[] = [];
@@ -551,6 +559,7 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const freeLetters: HTMLDivElement[] = [];
     const freeBrands: HTMLDivElement[] = [];
     const freeIdts: HTMLDivElement[] = [];
+    const freeCopasses: HTMLDivElement[] = [];
     // Folder tiles on screen play a scripted cursor loop (folder-demo.ts),
     // logo tiles wink together every few seconds (logo-tile.ts), Camerall
     // icons on screen spin through their faces together (camerall-tile.ts),
@@ -579,7 +588,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     // cursor loop too (letters-demo.ts). Brand Guidelines portals play each
     // card's scene under the pointer (brand-tile.ts), on a cursor loop that
     // goes round the page (brand-demo.ts), and IDT icons on screen flip
-    // through the same match together (idt-tile.ts).
+    // through the same match together (idt-tile.ts). Copass ID sign-ups have
+    // a card to sign, which then drops into its wallet (copass-tile.ts), on a
+    // cursor loop too (copass-demo.ts).
     const folderDemo = createFolderDemo();
     const logoWink = createLogoWink();
     const cameralls = createCamerallTiles();
@@ -608,6 +619,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
     const brands = createBrandTiles();
     const brandDemo = createBrandDemo(brands);
     const idts = createIdtTiles();
+    const copasses = createCopassTiles();
+    const copassDemo = createCopassDemo(copasses);
 
     function acquire(item: TileItem): HTMLDivElement {
       const tile = TILES[item.tile];
@@ -632,6 +645,18 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         el.style.cssText = `width:${item.w}px;height:${item.h}px`;
         el.toggleAttribute("data-lg", item.lg);
         idts.attach(el);
+        return el;
+      }
+      if (tile.kind === "copass") {
+        let el = freeCopasses.pop();
+        if (!el) {
+          el = createCopassTile();
+          stage!.appendChild(el);
+        }
+        el.style.cssText = `width:${item.w}px;height:${item.h}px;--cp-scale:${item.w / COPASS_ARTBOARD}`;
+        el.toggleAttribute("data-lg", item.lg);
+        copasses.attach(el);
+        copassDemo.attach(el);
         return el;
       }
       if (tile.kind === "letters") {
@@ -904,6 +929,10 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       } else if (el.dataset.kind === "idt") {
         idts.detach(el);
         freeIdts.push(el);
+      } else if (el.dataset.kind === "copass") {
+        copassDemo.detach(el);
+        copasses.detach(el);
+        freeCopasses.push(el);
       } else {
         free.push(el);
       }
@@ -1118,8 +1147,9 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       const href = e.target instanceof Element && e.target.closest<HTMLElement>("[data-href]")?.dataset.href;
       linkPress = href ? { href, x: e.clientX, y: e.clientY } : null;
       // A press on a folder's colour dot, a palette's refresh button, a dock
-      // icon, a cart's buttons, the Celebrate button, a pop-up's buttons or
-      // an UNUM desktop's plus and menu cards is a click, not a drag:
+      // icon, a cart's buttons, the Celebrate button, a pop-up's buttons, an
+      // UNUM desktop's plus and menu cards or a Copass ID sign-up's buttons
+      // is a click, not a drag, and on its card while signing it is ink:
       // capturing the pointer here would send the click to the root instead.
       if (
         isFolderControl(e.target) ||
@@ -1128,7 +1158,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
         isCartControl(e.target) ||
         isConfettiControl(e.target) ||
         isPopupControl(e.target) ||
-        isUnumControl(e.target)
+        isUnumControl(e.target) ||
+        isCopassControl(e.target)
       )
         return;
       dragging = true;
@@ -1283,6 +1314,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       brandDemo.destroy();
       brands.destroy();
       idts.destroy();
+      copassDemo.destroy();
+      copasses.destroy();
       root.removeEventListener("wheel", onWheel);
       window.removeEventListener("wheel", onPageWheel);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -1333,6 +1366,8 @@ export function InfiniteCollageScroll({ className = "" }: { className?: string }
       freeBrands.length = 0;
       for (const el of freeIdts) el.remove();
       freeIdts.length = 0;
+      for (const el of freeCopasses) el.remove();
+      freeCopasses.length = 0;
     };
   }, []);
 
